@@ -6,17 +6,35 @@
   justify-content: center;
   gap: 1rem;
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
-  color: #111;
-  background: #ffffff;
 }
 
 button {
-  padding: 0.6rem 1rem;
+  padding: 0.5rem 0.9rem;
   border: 1px solid #ccc;
   background: #f7f7f7;
   border-radius: 6px;
   cursor: pointer;
 }
 
-button:active { transform: translateY(1px); }
+button:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background-color: #003366;
+  border-color: #003366;
+}
+
+.btn-primary:hover {
+  background-color: #002244;
+  border-color: #002244;
+}
+
+.card {
+  border: none;
+}
+
+a {
+  color: #0066cc;
+}
+

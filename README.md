@@ -23,5 +23,3 @@ Open the URL shown in the terminal (usually http://localhost:5173 or a nearby po
 ## Notes
 
 - Entry: `src/main.jsx`. Main component: `src/App.jsx`.
-
-
