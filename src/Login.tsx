@@ -1,28 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import users from './users.json';
+import { sha256Hash } from './utils/crypto.ts';
+import { verifyCredentials } from './utils/users.ts';
 
-// helper function to hash a string using SHA-256
-async function sha256Hash(message: string) {
-  const textEncoder = new TextEncoder();
-  const data = textEncoder.encode(message); // Encode the string into a Uint8Array
-
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data); // Hash the data
-
-  const hashArray = Array.from(new Uint8Array(hashBuffer)); // Convert buffer to byte array
-  const hexHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join(''); // Convert bytes to hex string
-
-  return hexHash;
-}
-
-async function authenticate(username: string, password: string){
-  const user = users.users.find(u => u.username === username);
-  if (user) {
-    const hashedInputPassword = await sha256Hash(password);
-    return user.password === hashedInputPassword; // Compare hashed passwords
-  }
-  return false;
-}
 
 export default function Login() {
   const [username, setUsername] = useState('');
@@ -37,14 +18,13 @@ export default function Login() {
     e.preventDefault(); //prevents the page from reloading on submit 
 
     // use the authenticate function to check if the username and password are correct
-    // returns boolean
-    const isAuthenticated = await authenticate(username, password);
+    const isAuthenticated = (await verifyCredentials(username, password)).ok;
 
     if (isAuthenticated) {
       // redirect to dashboard on successful login
       // you may notice the path is /dashboard but the component is UserDash
       // this is because in App.tsx we defined the route path as /dashboard and the component to render as UserDash
-      navigate('/dashboard'); 
+      navigate('/dashboard', { state: { username } }); 
     }
     else {
       // pass
@@ -120,7 +100,7 @@ export default function Login() {
               <div className="text-center">
                 <p className="mb-0">
                   Don't have an account?{' '}
-                  <a href="#" className="text-decoration-none">
+                  <a href="/signup" className="text-decoration-none">
                     Register here
                   </a>
                 </p>
