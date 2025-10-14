@@ -1,10 +1,9 @@
-import { useState } from 'react';
+// import { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import './App.css';
-import 'bootstrap/dist/css/bootstrap.min.css';
-import Login from './Login.tsx';
-import UserDash from './UserDash.tsx';
-import SignUp from './SignUp.tsx';
+import Login from './pages/Login.tsx';
+import UserDash from './pages/UserDash.tsx';
+import SignUp from './pages/SignUp.tsx';
 
 function App() {
   return (
@@ -18,8 +17,8 @@ function App() {
 
         <Route path="/signup" element={<SignUp />} />
 
-        {/* dashboard route */}
-        <Route path="/dashboard" element={<UserDash />} />
+        {/* userDashboard route */}
+        <Route path="/userDashboard" element={<UserDash />} />
       </Routes>
     </Router>
   );

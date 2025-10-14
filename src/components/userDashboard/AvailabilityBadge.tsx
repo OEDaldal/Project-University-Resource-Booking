@@ -1,0 +1,1 @@
+// A small section that shows the availability of the resource
