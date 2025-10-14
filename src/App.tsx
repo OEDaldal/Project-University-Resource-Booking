@@ -4,6 +4,7 @@ import './App.css';
 import Login from './pages/Login.tsx';
 import UserDash from './pages/UserDash.tsx';
 import SignUp from './pages/SignUp.tsx';
+import Landing from './pages/Landing.tsx';
 
 function App() {
   return (
@@ -16,6 +17,8 @@ function App() {
         <Route path="/login" element={<Login />} />
 
         <Route path="/signup" element={<SignUp />} />
+
+        <Route path="/landing" element={<Landing />} />
 
         {/* userDashboard route */}
         <Route path="/userDashboard" element={<UserDash />} />

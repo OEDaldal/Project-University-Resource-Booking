@@ -1,3 +1,10 @@
+:root { /* CSS Variables for Theming */
+  --bs-primary: #003366;
+  --bs-primary-dark: #002244;
+  --bs-secondary: #0e4a7e; /* Secondary color for buttons and accents */
+  --bs-secondary-dark: #0c3e5c;
+}
+
 .app {
   min-height: 100vh;
   display: flex;
@@ -21,13 +28,33 @@ button:active {
 }
 
 .btn-primary {
-  background-color: #003366;
-  border-color: #003366;
+  background-color: var(--bs-secondary);
+  border-color: var(--bs-secondary);
+}
+
+.btn-primary:active {
+  transform: translateY(1px);
+}
+
+.btn-outline-primary:active {
+  transform: translateY(1px);
 }
 
 .btn-primary:hover {
-  background-color: #002244;
-  border-color: #002244;
+  background-color: var(--bs-secondary-dark);
+  border-color: var(--bs-secondary-dark);
+}
+
+.btn-outline-primary {
+  background-color: transparent;
+  color: var(--bs-secondary);
+  border: 1px solid var(--bs-secondary);
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--bs-secondary);
+  color: #fff;
+  border-color: var(--bs-secondary);
 }
 
 .card {
