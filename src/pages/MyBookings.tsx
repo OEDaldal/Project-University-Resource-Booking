@@ -1,1 +1,0 @@
-// Displays the upcoming and past bookings of the logged-in user.
