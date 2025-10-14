@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import users from './users.json';
-import { sha256Hash } from './utils/crypto.ts';
-import { verifyCredentials } from './utils/users.ts';
+// import users from './users.json';
+// import { sha256Hash } from './utils/crypto.ts';
+import { verifyCredentials } from '../utils/users.ts';
 
 
 export default function Login() {
@@ -12,7 +12,7 @@ export default function Login() {
 
   // function handleSubmit takes in e which is the event object
   // the e is only used to prevent the default behavior of the form submission
-  // the usernname and password are taken from the state variables declared above
+  // the username and password are taken from the state variables declared above
   const handleSubmit = async (e: React.FormEvent) => {
 
     e.preventDefault(); //prevents the page from reloading on submit 
@@ -21,10 +21,10 @@ export default function Login() {
     const isAuthenticated = (await verifyCredentials(username, password)).ok;
 
     if (isAuthenticated) {
-      // redirect to dashboard on successful login
-      // you may notice the path is /dashboard but the component is UserDash
-      // this is because in App.tsx we defined the route path as /dashboard and the component to render as UserDash
-      navigate('/dashboard', { state: { username } }); 
+      // redirect to userDashboard on successful login
+      // you may notice the path is /userDashboard but the component is UserDash
+      // this is because in App.tsx we defined the route path as /userDashboard and the component to render as UserDash
+      navigate('/userDashboard', { state: { username } });
     }
     else {
       // pass

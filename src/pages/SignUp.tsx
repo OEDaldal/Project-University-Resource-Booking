@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { sha256Hash } from './utils/crypto.ts';
-import { loadUsers, saveUsers } from './utils/users.ts';
+import { sha256Hash } from '../utils/crypto.ts';
+import { loadUsers, saveUsers } from '../utils/users.ts';
 
 // dev helper: reset the users localStorage key and reload the page.
 // call from browser console: resetCampusbookUsers()
@@ -24,8 +24,8 @@ async function CreateAccount(username: string, password: string){
     const users = loadUsers();
 
     // check if user already exists
-    // this is done by using the some method on the users array
-    // the some method returns true if any element in the array satisfies the provided testing function
+    // this is done by using the same method on the users array
+    // the same method returns true if any element in the array satisfies the provided testing function
     // in this case, we check if any user's username (converted to lowercase) matches the normalized username
     if (users.some(u => u.username.toLowerCase() === normalized)) {
         return { ok: false, reason: 'exists'};
