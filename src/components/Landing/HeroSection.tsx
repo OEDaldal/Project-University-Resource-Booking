@@ -11,7 +11,7 @@ const HeroSection: React.FC = () => {
                     Manage your reservations and collaborate with your academic community.
                 </p>
                 <div className="d-grid gap-2 d-sm-flex justify-content-center">
-                    <Button variant="primary" size="lg" className="px-4 me-sm-3">
+                    <Button variant="primary" size="lg" className="px-4 me-sm-3" href="/signup">
                         Start Booking Now
                     </Button>
                 </div>
