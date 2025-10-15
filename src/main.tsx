@@ -1,8 +1,8 @@
 // import React from 'react';
 import { createRoot } from 'react-dom/client'; // <-- Add this import
 import { StrictMode } from 'react';
-import App from './App.tsx';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import App from './App.tsx';
 import { ensureSeeded } from './utils/users.ts';
 
 ensureSeeded(); // make sure we have some users in localStorage
