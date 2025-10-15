@@ -23,7 +23,11 @@ export default function Login() {
     if (isAuthenticated) {
       // redirect to userDashboard on successful login
       // you may notice the path is /userDashboard but the component is UserDash
-      // this is because in App.tsx we defined the route path as /userDashboard and the component to render as UserDash
+      // this is because in App.tsx we defined the route path as /userDashboard and the component to render as UserDash\
+      localStorage.setItem('isLoggedIn', 'true'); // set isLoggedIn to true in localStorage
+      localStorage.setItem('username', username); // store the username in localStorage
+      // TODO store userType in localStorage from sign in page dropdown
+      // localStorage.setItem('userType', userType);
       navigate('/userDashboard', { state: { username } });
     }
     else {
