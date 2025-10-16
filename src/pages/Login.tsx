@@ -28,9 +28,6 @@ export default function Login() {
         case 'no_user':
           setErrorMessage('User not found');
           break;
-        case 'no_pass':
-          setErrorMessage('No password set for this user');
-          break;
         case 'bad_pass':
           setErrorMessage('Incorrect password');
           break;
