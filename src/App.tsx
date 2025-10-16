@@ -10,9 +10,9 @@ function App() {
   return (
     <Router>
       <Routes>
-        {/* Redirect "/" to "/login"
-        This means that the default page will be the login page, that will then direct to other places */}
-        <Route path="/" element={<Navigate to="/login" replace />} />
+        {/* Redirect "/" to "/landing"
+        This means that the default page will be the landing page, that will then direct to other places */}
+        <Route path="/" element={<Navigate to="/landing" replace />} />
 
         <Route path="/login" element={<Login />} />
 
@@ -20,7 +20,6 @@ function App() {
 
         <Route path="/landing" element={<Landing />} />
 
-        {/* userDashboard route */}
         <Route path="/userDashboard" element={<UserDash />} />
       </Routes>
     </Router>
