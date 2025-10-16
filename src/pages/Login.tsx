@@ -8,6 +8,8 @@ import { verifyCredentials } from '../utils/users.ts';
 export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [userType, setUserType] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
   const navigate = useNavigate();
 
   // function handleSubmit takes in e which is the event object
@@ -18,16 +20,33 @@ export default function Login() {
     e.preventDefault(); //prevents the page from reloading on submit 
 
     // use the authenticate function to check if the username and password are correct
-    const isAuthenticated = (await verifyCredentials(username, password)).ok;
+    const res = await verifyCredentials(username, password, userType);
+    const isAuthenticated = res.ok;
+
+    if (!isAuthenticated) {
+      switch (res.reason) {
+        case 'no_user':
+          setErrorMessage('User not found');
+          break;
+        case 'bad_pass':
+          setErrorMessage('Incorrect password');
+          break;
+        case 'bad_role':
+          setErrorMessage('Incorrect role selected');
+          break;
+        default:
+          setErrorMessage('Authentication failed');
+      }
+      return;
+    }
 
     if (isAuthenticated) {
       // redirect to userDashboard on successful login
       // you may notice the path is /userDashboard but the component is UserDash
       // this is because in App.tsx we defined the route path as /userDashboard and the component to render as UserDash\
       localStorage.setItem('isLoggedIn', 'true'); // set isLoggedIn to true in localStorage
-      localStorage.setItem('username', username); // store the username in localStorage
-      // TODO store userType in localStorage from sign in page dropdown
-      // localStorage.setItem('userType', userType);
+      localStorage.setItem('userType', userType);
+      localStorage.setItem('username', username);
       navigate('/userDashboard', { state: { username } });
     }
     else {
@@ -53,7 +72,7 @@ export default function Login() {
           <div className="card-body p-4">
 
             <form onSubmit={handleSubmit}>
-            {/* username */}
+              {/* username */}
               <div className="mb-3">
                 <label htmlFor="username" className="form-label">
                   Username
@@ -88,12 +107,20 @@ export default function Login() {
                 <label htmlFor="role" className="form-label">
                   Role
                 </label>
-                <select id="role" className="form-select">
+                <select id="role" className="form-select" value={userType} onChange={(e) => setUserType(e.target.value)}>
                   <option value="">Select your role</option>
                   <option value="student">Student</option>
-                  <option value="staff">Admin</option>
+                  <option value="faculty">Faculty</option>
+                  <option value="admin">Admin</option>
                 </select>
               </div>
+
+              {/* error message */}
+              {errorMessage && (
+                <div className="alert alert-danger" role="alert">
+                  {errorMessage}
+                </div>
+              )}
 
               {/* Sign In Button */}
               <button type="submit" className="btn btn-primary w-100 py-2 mb-3">
