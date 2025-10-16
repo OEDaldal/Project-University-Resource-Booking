@@ -74,7 +74,7 @@ export async function CreateAccount(username: string, email: string, password: s
     return { ok: false, reason: 'emptyFields' };
   }
 
-  if (role !== 'student' && role !== 'faculty') {
+  if (role !== 'student' && role !== 'faculty' && role !== 'admin') {
     return { ok: false, reason: 'invalidRole' };
   }
 
