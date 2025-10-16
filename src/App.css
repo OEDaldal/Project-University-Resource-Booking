@@ -76,3 +76,49 @@ a {
   box-shadow: 0 0 0 0.15rem rgba(220,53,69,0.15);
 }
 
+.tab-pill {
+    background: var(--bs-light);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) inset;
+    gap: 0.25rem;
+}
+
+.tab-pill .pill-option {
+    position: relative;
+    z-index: 2;
+    border: 0;
+    width: 200px;
+    border-radius: 9999px;
+    padding: 0.1rem 0.4rem;
+    font-weight: 500;
+    color: var(--bs-gray-700);
+    background: transparent;
+}
+
+.tab-pill .pill-option.active {
+    color: var(--bs-white);
+}
+
+.tab-pill .pill-slider {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    width: calc(50% - 2px);
+    border-radius: 9999px;
+    background: var(--bs-primary);
+    box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    transition: transform .25s ease, left .25s ease;
+    z-index: 1;
+    left: 2px;
+    transform: translateX(0%);
+}
+
+.tab-pill .pill-slider.right {
+    transform: translateX(100%);
+}
+
+.tab-pill .pill-option:focus-visible {
+    outline: 2px solid var(--bs-primary);
+    outline-offset: 2px;
+    border-radius: 9999px;
+}
+
