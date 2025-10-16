@@ -1,4 +1,5 @@
 // import { useLocation } from "react-router-dom";
+import { Navbar } from '../components/Layout/Header';
 
 export default function UserDash() {
 
@@ -14,16 +15,12 @@ export default function UserDash() {
   // const username = state?.username ?? 'Guest';
 
   return (
-    <main className="container-fluid p-4">
-      {/* Header Placeholder */}
-      <section className="mb-4">
-        <div className="placeholder-header bg-light text-center py-3 rounded">
-          <em>Header component placeholder</em>
-        </div>
-      </section>
+    <main>
+      <Navbar />
 
       {/* Tab Switch Placeholder */}
-      <section className="mb-4">
+      <br/>
+      <section className="mb-5 p-4 d-flex">
         <div className="btn-group text-left" role="group" aria-label="Button group with nested dropdown">
           <button type="button" className="btn btn-outline-primary">Browse Resources</button>
           <button type="button" className="btn btn-outline-primary">My Bookings</button>
