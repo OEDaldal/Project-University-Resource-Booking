@@ -1,5 +1,7 @@
 // import { useLocation } from "react-router-dom";
 import { Navbar } from '../components/Layout/Header';
+import TabSwitch from '../components/Layout/TabSwitch.tsx';
+import { useState } from 'react';
 
 export default function UserDash() {
 
@@ -14,24 +16,31 @@ export default function UserDash() {
   // this can happen if the user navigates directly to /dashboard without logging in
   // const username = state?.username ?? 'Guest';
 
+  // State to manage the active tab, defaulting to 'resources'
+  // These values are passed to the TabSwitch component
+  // and used to conditionally render the main content area
+  const [activeTab, setActiveTab] = useState<'resources' | 'bookings'>('resources');
+
   return (
-    <main>
+    <div>
       <Navbar />
 
-      {/* Tab Switch Placeholder */}
-      <br/>
-      <section className="mb-5 p-4 d-flex">
-        <div className="btn-group text-left" role="group" aria-label="Button group with nested dropdown">
-          <button type="button" className="btn btn-outline-primary">Browse Resources</button>
-          <button type="button" className="btn btn-outline-primary">My Bookings</button>
-        </div>
-      </section>
+      <div className="pt-5 mb-4 px-5">
+        <TabSwitch activeTab={activeTab} onTabChange={setActiveTab} />
+      </div>
 
       {/* Main Content Area */}
-      <section className="content-placeholder text-center p-5 bg-light rounded shadow-sm">
-        <h5>Dashboard content area</h5>
-        <p>This is where Browse or Bookings view will appear later.</p>
-      </section>
-    </main>
+      <div hidden={activeTab !== 'resources'} className="mb-3 px-5">
+        <div className="p-5 bg-light rounded text-center">
+          Browse view placeholder
+        </div>
+      </div>
+
+      <div hidden={activeTab !== 'bookings'} className="mb-3 px-5">
+        <div className="p-5 bg-light rounded text-center">
+          Bookings view placeholder
+        </div>
+      </div>
+    </div>
   );
 }
