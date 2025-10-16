@@ -88,7 +88,7 @@ export async function CreateAccount(username: string, email: string, password: s
   }
 
   const hashed = await sha256Hash(password);
-  users.push({ username: normalized, password: hashed, email: email, role: role }); // default role is student
+  users.push({ username: normalized, password: hashed, email: email, role: role }); // role is set based on the parameter (defaults to 'student')
   saveUsers(users);
   return { ok: true };
 }
