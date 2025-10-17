@@ -2,6 +2,7 @@
 import { Navbar } from '../components/Layout/Header';
 import TabSwitch from '../components/Layout/TabSwitch.tsx';
 import { useState } from 'react';
+import ResourceSection from '../components/userDashboard/ResourceSection.tsx';
 
 export default function UserDash() {
 
@@ -31,13 +32,11 @@ export default function UserDash() {
 
       {/* Main Content Area */}
       <div hidden={activeTab !== 'resources'} className="mb-3 px-5">
-        <div className="p-5 bg-light rounded text-center">
-          Browse view placeholder
-        </div>
+        <ResourceSection/>
       </div>
 
       <div hidden={activeTab !== 'bookings'} className="mb-3 px-5">
-        <div className="p-5 bg-light rounded text-center">
+        <div className="p-5 bg-white rounded text-center">
           Bookings view placeholder
         </div>
       </div>
