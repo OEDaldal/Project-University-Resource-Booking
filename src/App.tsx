@@ -5,6 +5,7 @@ import Login from './pages/Login.tsx';
 import UserDash from './pages/UserDash.tsx';
 import SignUp from './pages/SignUp.tsx';
 import Landing from './pages/Landing.tsx';
+import AdminDash from './pages/AdminDash';
 
 function App() {
   return (
@@ -21,6 +22,8 @@ function App() {
         <Route path="/landing" element={<Landing />} />
 
         <Route path="/userDashboard" element={<UserDash />} />
+
+        <Route path="/AdminDash" element={<AdminDash />} />
       </Routes>
     </Router>
   );
