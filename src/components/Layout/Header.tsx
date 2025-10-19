@@ -1,126 +1,132 @@
-// There should be a home page logo to link to the home page
-// Should state the name of the user logged in
-// A logout button should be present on all pages except the login and signup pages
-// A place which indicates the student/admin role of the user
+/**
+ * Header Component
+ * - Defines the top navigation bar that appears across the entire app.
+ * - Dynamically changes its buttons and behavior based on user login status and role.
+ *
+ * Dynamic Behavior:
+ * - Reads authentication info from localStorage (`isLoggedIn`, `userType`, `username`).
+ * - Displays:
+ *    → “Login” / “Sign Up” buttons when the user is not logged in.
+ *    → “Dashboard” + “Logout” buttons when logged in.
+ *    → Routes user to Admin or User dashboard depending on their `userType`.
+ *
+ * Used in:
+ *  - Landing page (as the main site header)
+ *  - AdminDash and UserDash pages (stays visible for navigation consistency)
+ *
+ * Notes:
+ * - Uses React-Bootstrap components for responsive layout.
+ * - Fixed to the top of the viewport using `fixed-top` for global presence.
+ * - Logout clears user session data and redirects to the homepage.
+ */
 
-import React, { useEffect } from 'react';
-import { Container, Navbar as BootstrapNavbar, Nav, Button, Badge } from 'react-bootstrap';
+import { useNavigate } from 'react-router-dom';
+// React Router hook that allows programmatic navigation between routes.
 
-const Navbar = () => {
-    const [isLoggedIn, setIsLoggedIn] = React.useState(false); // create variable to track if user is logged in set to false
-    const [username, setUsername] = React.useState(''); // create variable to store username
-    const [userType, setUserType] = React.useState(''); // create variable to store user type (student or admin)
+import { Navbar, Container, Nav, Button } from 'react-bootstrap';
+// React-Bootstrap UI components for a responsive, styled header.
 
+/**
+ * Main Header component — defines the app-wide navigation bar.
+ */
+export function Header() {
+  // Hook to navigate programmatically to different routes
+  const navigate = useNavigate();
 
-    // code here is ran once when the component is initially rendered (mounted)
-    // it checks if the user is logged in by looking at localStorage
-    // this can't be done outside of this function because setting the state variable
-    // will cause an infinite loop of re-renders (because setting state causes a re-render)
-    useEffect(() => {
-        const authStatus = localStorage.getItem('isLoggedIn') === 'true'; // get isLoggedIn from localStorage and convert to boolean
-        setIsLoggedIn(authStatus);
+  // Retrieve user session info from localStorage
+  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true'; // true if user is authenticated
+  const userType = localStorage.getItem('userType'); // e.g., "admin", "student", or "faculty"
 
-        if (authStatus) { // if the user is logged in, get the username and userType from localStorage
-            // provide default values in case localStorage is empty for some reason
-            const storedUsername = localStorage.getItem('username') || 'user';
-            const storedUserType = localStorage.getItem('userType') || 'Student';
-            setUsername(storedUsername);
-            setUserType(storedUserType);
-        }
+  /**
+   * Logs out the current user:
+   * - Clears authentication info from localStorage
+   * - Redirects to the homepage
+   */
+  const handleLogout = () => {
+    localStorage.removeItem('isLoggedIn');
+    localStorage.removeItem('userType');
+    localStorage.removeItem('username');
+    navigate('/'); // Go back to landing page
+  };
 
-    }, []);
+  /**
+   * Handles click on the logo text ("CampusBook")
+   * Always routes back to the homepage.
+   */
+  const handleLogoClick = () => {
+    navigate('/');
+  };
 
-    const handleLogout = () => {
-        localStorage.removeItem('isLoggedIn');
-        localStorage.removeItem('username');
-        localStorage.removeItem('userType');
-        setIsLoggedIn(false);
-        setUsername('');
-        setUserType('');
-        window.location.href = '/login'; // redirect to login page
-    };
+  return (
+    <Navbar bg="light" expand="lg" className="shadow-sm fixed-top">
+      <Container>
+        {/* Logo or brand name — clickable */}
+        <Navbar.Brand
+          onClick={handleLogoClick}
+          style={{
+            cursor: 'pointer',
+            fontWeight: 600,
+            color: '#003366',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          {/* 🗓️ Calendar Icon (Bootstrap Icon) */}
+          <i className="bi bi-calendar3" style={{ fontSize: '1.5rem', color: '#003366' }}></i>
+          {/* Brand Text */}
+          CampusBook
+        </Navbar.Brand>
 
-    return (
-        <BootstrapNavbar bg="light" expand="lg" className="shadow-sm">
-            <Container fluid>
-                {/* Logo and User Info Section */}
-                <BootstrapNavbar.Brand href="/" className="p-0">
-                    <div className="d-flex align-items-center">
-                        {/* Logo Container */}
-                        <div className="d-flex align-items-center" style={{ minWidth: '3rem' }}>
-                            <i className="bi bi-calendar3" style={{
-                                fontSize: '2rem',
-                                color: '#003366'
-                            }}></i>
-                        </div>
+        {/* Hamburger toggle button (for mobile devices) */}
+        <Navbar.Toggle aria-controls="basic-navbar-nav" />
 
-                        {/* Text Container */}
-                        <div className="ms-2 d-flex flex-column primary">
-                            <span style={{
-                                fontSize: '1.2rem',
-                                fontWeight: 'bold',
-                                color: 'var(--bs-primary)'
-                            }}>
-                                CampusBook
-                            </span>
-                            {isLoggedIn && (
-                                <small className="text-muted" style={{ fontSize: '0.8rem' }}>
-                                    Welcome, {username}
-                                </small>
-                            )}
-                        </div>
-                    </div>
-                </BootstrapNavbar.Brand>
+        {/* Collapsible area for nav buttons */}
+        <Navbar.Collapse id="basic-navbar-nav">
+          <Nav className="ms-auto">
+            {!isLoggedIn ? (
+              <>
+                <Button
+                  variant="outline-primary"
+                  className="me-2"
+                  onClick={() => navigate('/login')}
+                >
+                  Login
+                </Button>
+                <Button variant="primary" onClick={() => navigate('/signup')}>
+                  Sign Up
+                </Button>
+              </>
+            ) : (
+              <>
+                {userType === 'admin' ? (
+                  <Button
+                    variant="outline-dark"
+                    className="me-2"
+                    onClick={() => navigate('/adminDash')}
+                  >
+                    Admin Dashboard
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline-dark"
+                    className="me-2"
+                    onClick={() => navigate('/userDashboard')}
+                  >
+                    My Dashboard
+                  </Button>
+                )}
 
-                {/* Right-aligned buttons */}
-                <BootstrapNavbar.Collapse className="justify-content-end">
-                    <Nav>
-                        {!isLoggedIn ? (
-                            <>
-                                <Button
-                                    variant="outline-primary"
-                                    className="me-2"
-                                    href="/login"
-                                >
-                                    Log in
-                                </Button>
-                                <Button
-                                    variant="primary"
-                                    href="/signup"
-                                >
-                                    Get Started
-                                </Button>
-                            </>
-                        ) : (
-                            <div className="d-flex align-items-center">
-                                {/* User Type Pill Badge */}
-                                <Badge
-                                    bg="secondary"
-                                    className="me-3"
-                                    style={{
-                                        fontSize: '0.8em',
-                                        padding: '0.3em 0.8em 0.5em 0.8em',
-                                        borderRadius: '1rem'
-                                    }}
-                                >
-                                    {userType}
-                                </Badge>
-
-                                <Button
-                                    variant="outline-secondary"
-                                    onClick={handleLogout}
-                                    className="d-flex align-items-center small py-1 px-2"
-                                >
-                                    <i className="bi bi-box-arrow-right me-1"></i> Logout
-                                </Button>
-                            </div>
-                        )}
-                    </Nav>
-                </BootstrapNavbar.Collapse>
-            </Container>
-        </BootstrapNavbar>
-    );
-
+                <Button variant="danger" onClick={handleLogout}>
+                  Logout
+                </Button>
+              </>
+            )}
+          </Nav>
+        </Navbar.Collapse>
+      </Container>
+    </Navbar>
+  );
 }
 
-export { Navbar };
+export default Header;

@@ -1,11 +1,26 @@
+/* ============================================================
+   Global Styles — CampusBook
+   ------------------------------------------------------------
+   Defines the overall visual theme, color palette, and shared UI styles
+   across all pages and components.
+
+   Includes:
+   • Theming variables (primary/secondary colors)
+   • Button and card styling
+   • Validation input feedback
+   • Tab switch (segmented control) styling
+   • Global spacing adjustments (e.g., navbar offset)
+============================================================ */
+
+/* === Theme Variables === */
 :root {
-  /* CSS Variables for Theming */
   --bs-primary: #003366;
   --bs-primary-dark: #002244;
-  --bs-secondary: #0e4a7e; /* Secondary color for buttons and accents */
+  --bs-secondary: #0e4a7e;
   --bs-secondary-dark: #0c3e5c;
 }
 
+/* === Layout === */
 .app {
   min-height: 100vh;
   display: flex;
@@ -16,6 +31,7 @@
   margin: 0;
 }
 
+/* === Buttons === */
 button {
   padding: 0.5rem 0.9rem;
   border: 1px solid #ccc;
@@ -23,50 +39,43 @@ button {
   border-radius: 6px;
   cursor: pointer;
 }
-
 button:active {
   transform: translateY(1px);
 }
 
+/* Primary and Outline button variants */
 .btn-primary {
   background-color: var(--bs-secondary);
   border-color: var(--bs-secondary);
 }
-
-.btn-primary:active {
-  transform: translateY(1px);
-}
-
-.btn-outline-primary:active {
-  transform: translateY(1px);
-}
-
 .btn-primary:hover {
   background-color: var(--bs-secondary-dark);
   border-color: var(--bs-secondary-dark);
 }
-
 .btn-outline-primary {
   background-color: transparent;
   color: var(--bs-secondary);
   border: 1px solid var(--bs-secondary);
 }
-
 .btn-outline-primary:hover {
   background-color: var(--bs-secondary);
   color: #fff;
   border-color: var(--bs-secondary);
 }
+.btn-primary:active,
+.btn-outline-primary:active {
+  transform: translateY(1px);
+}
 
+/* === Cards & Links === */
 .card {
   border: none;
 }
-
 a {
   color: #0066cc;
 }
 
-/* validation styles (Bootstrap-like) */
+/* === Form Validation Styles === */
 .is-valid {
   border-color: #198754 !important;
   box-shadow: 0 0 0 0.15rem rgba(25, 135, 84, 0.15);
@@ -75,25 +84,24 @@ a {
   border-color: #dc3545 !important;
   box-shadow: 0 0 0 0.15rem rgba(220, 53, 69, 0.15);
 }
-/* === Elegant Segmented Tab Switch === */
+
+/* === Tab Switch (Segmented Control) === */
 .tab-pill {
   display: flex;
   position: relative;
-  background: #e9ecef; /* Outer light gray pill */
+  background: #e9ecef;
   border-radius: 9999px;
   padding: 4px;
   overflow: hidden;
   width: fit-content;
 }
-
-/* Shared tab button style */
 .pill-option {
   flex: 1;
   position: relative;
   z-index: 2;
   border: none;
   background: transparent;
-  color: #495057; /* neutral gray text */
+  color: #495057;
   font-weight: 500;
   font-size: 0.95rem;
   white-space: nowrap;
@@ -102,19 +110,15 @@ a {
   cursor: pointer;
   transition: color 0.2s ease;
 }
-
-/* Hover state (only changes text color) */
 .pill-option:hover {
   color: #212529;
 }
-
-/* Active tab text (bold + dark) */
 .pill-option.active {
   color: #000;
   font-weight: 600;
 }
 
-/* === Inner sliding pill (appears only for active tab) === */
+/* Inner sliding animation for the active tab */
 .pill-slider {
   position: absolute;
   top: 4px;
@@ -122,8 +126,13 @@ a {
   width: calc(100% / var(--tab-count));
   left: 0;
   border-radius: 9999px;
-  background: #ffffff; /* inner white pill */
+  background: #ffffff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   transition: transform 0.25s ease;
   z-index: 1;
+}
+
+/* === Body Offset for Fixed Navbar === */
+body {
+  padding-top: 65px;
 }

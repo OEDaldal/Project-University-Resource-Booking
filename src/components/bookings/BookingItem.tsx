@@ -1,1 +1,0 @@
-// Each individual booking item in the bookings list

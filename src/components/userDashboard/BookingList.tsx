@@ -1,1 +1,0 @@
-// Displays 2 section for Upcoming and Past bookings
