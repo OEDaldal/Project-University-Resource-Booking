@@ -1,56 +1,38 @@
 /**
- * BookingProvider
- * - Provides booking data and state management to the entire application via React Context.
- * - Persists bookings in localStorage so that data remains available across browser sessions.
- *
- * Usage:
- * - Wraps the app (or sections of it) inside index.tsx or App.tsx:
- *      <BookingProvider>
- *        <App />
- *      </BookingProvider>
- *
- * - Components consuming this context will use `useContext(BookingContext)` to:
- *      → Access the current list of bookings
- *      → Add, modify, or remove bookings via `setBookings`
- *
- * Notes:
- * - Synchronizes bookings state with localStorage:
- *      → On mount: loads saved bookings (if any)
- *      → On change: saves updated bookings automatically
- * - Currently used as the foundation for future booking features in UserDash and AdminDash.
+ * Context provider for managing all booking-related data.
+ * - Maintains a global list of bookings.
+ * - Persists data to localStorage (using a centralized storage key).
+ * - Provides `bookings` and `setBookings` via React Context to any component that needs them.
+ * - Provider wrapped around the app in `main.tsx`:
+ *   <BookingProvider>
+ *     <App />
+ *   </BookingProvider>
  */
 
 import React, { useEffect, useState } from 'react';
-// useState: manages bookings in memory
-// useEffect: handles loading and saving data from/to localStorage
-
 import { BookingContext } from './BookingContext';
-// The shared BookingContext where this provider stores the current booking data.
-
 import type { Booking } from './BookingTypes';
-// TypeScript type defining the structure of a booking object (user, resource, dates, etc.)
+import { BOOKINGS_KEY } from './storageKeys';
 
-// Define the provider component
 export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // State: list of all bookings
+  // State: list of all bookings (persisted in localStorage)
   const [bookings, setBookings] = useState<Booking[]>([]);
 
   // Load saved bookings from localStorage on first render
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('bookings');
-      if (saved) setBookings(JSON.parse(saved)); // restore saved bookings
-    } catch {
-      /* ignore bad JSON to prevent app crash */
+      const saved = localStorage.getItem(BOOKINGS_KEY);
+      if (saved) setBookings(JSON.parse(saved));
+    } catch (err) {
+      console.warn(`[BookingProvider] Failed to load bookings from localStorage:`, err);
     }
   }, []);
 
-  // Persist bookings to localStorage whenever they change
+  // Persist updated bookings to localStorage whenever they change
   useEffect(() => {
-    localStorage.setItem('bookings', JSON.stringify(bookings));
+    localStorage.setItem(BOOKINGS_KEY, JSON.stringify(bookings));
   }, [bookings]);
 
-  // Provide the booking data and setter function to all children components
   return (
     <BookingContext.Provider value={{ bookings, setBookings }}>{children}</BookingContext.Provider>
   );

@@ -1,77 +1,32 @@
-/**
- * SignUp Page
- * ---------------------------------------------
- * Overview:
- * Allows new users (students and faculty) to create accounts for the CampusBook platform.
- * Performs client-side form validation and uses `CreateAccount()` for local persistence.
- * On successful registration, users are redirected to the Login page.
- *
- * Functionality:
- * - Collects and validates user details (name, username, email, password, role).
- * - Prevents duplicate usernames and mismatched passwords via `CreateAccount()` utility.
- * - Saves user data to `localStorage` for local development use.
- * - Includes developer helper `window.resetCampusbookUsers()` to reset stored users.
- *
- * Dynamic Behavior:
- * - Uses React state to track and validate input fields.
- * - Displays contextual error messages based on validation results.
- * - Redirects users programmatically to `/login` after successful signup.
- *
- * Used Utilities & Components:
- * - `CreateAccount()` → handles new user creation and validation logic.
- * - React Router’s `useNavigate()` → used for routing after signup.
- * - React-Bootstrap classes → used for layout and styling consistency.
- *
- * TODO:
- * - Connect to a backend API for real user registration and validation.
- * - Maybe Add success confirmation or email verification step.
- *
- * Notes:
- * - Only “student” and “faculty” roles can sign up; “admin” accounts are predefined.
- * - This page is public and not accessible when already logged in.
- * - Includes a small bug: “Last Name” field currently uses `firstName` as its value.
- */
-
 import { useNavigate } from 'react-router-dom';
-// React Router hook — lets you redirect users programmatically after signup.
-
 import { useState } from 'react';
-// React hook for managing local state (input fields, messages, etc.).
-
 import { CreateAccount } from '../utils/users.ts';
-// Function that handles account creation logic — it validates input, prevents duplicates, and saves users to localStorage.
+import { USERS_KEY } from '../context/storageKeys';
 
-// TypeScript setup — extend the global `Window` object to add a custom method
-// By default, TypeScript doesn’t know about arbitrary new properties on `window`.
-// This declares a new field `resetCampusbookUsers` so TS won’t complain later.
+// New field `resetCampusbookUsers` so TS won’t complain about typing
 declare global {
   interface Window {
     resetCampusbookUsers: () => void;
   }
 }
 
-// Define a helper function and attach it to the browser’s global `window` object
-// This lets developers type `resetCampusbookUsers()` in the browser console to clear user data.
+// Change: (window as any) not allowed in TS. Global field defined above is used to call window
+// dev helper: reset the users localStorage key and reload the page
+// Call from browser console: resetCampusbookUsers()
 window.resetCampusbookUsers = () => {
   try {
-    // Delete the stored list of users in localStorage
-    localStorage.removeItem('campusbook_users');
+    localStorage.removeItem(USERS_KEY); // Change: Fetching from centralized file storageKeys.ts
     console.log('Removed localStorage key: campusbook_users');
   } catch (e) {
-    // Handles any storage access errors (e.g., if storage is blocked)
     console.warn('Failed to remove localStorage key', e);
   }
-
-  // Reload the page so the default `users.json` data is loaded again
+  // reload so the app re-seeds from src/users.json
   window.location.reload();
 };
 
-// The actual SignUp component
+// Update: Added first and Last requirement name for signup
 export default function SignUp() {
-  // ----------------------------
-  // State hooks to store user input
-  // ----------------------------
-  const [firstName, setFirstName] = useState('');
+  const [firstName, setFirstName] = useState(''); // Added first and Last name for signup
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -79,17 +34,17 @@ export default function SignUp() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const navigate = useNavigate(); // for page navigation
+  const navigate = useNavigate();
 
-  // ----------------------------
-  // Handle form submission
-  // ----------------------------
+  // function handleSubmit takes in e which is the event object
+  // the e is only used to prevent the default behavior of the form submission
+  // the usernname and password are taken from the state variables declared above
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); // Prevents page reload on submit
 
     console.log(`Creating account for ${username} (${email}) as ${userType}`);
 
-    // Call CreateAccount helper — returns a result object with .ok and .reason
+    // Call CreateAccount function — returns a result object with .ok and .reason
     const res = await CreateAccount(
       firstName,
       lastName,
@@ -118,18 +73,14 @@ export default function SignUp() {
     }
   };
 
-  // ----------------------------
-  // JSX Layout — the signup form UI
-  // ----------------------------
   return (
     <div className="login-page bg-light">
-      {/* Header section with logo and title */}
       <div className="row h-100 justify-content-center align-items-center">
         <div className="col-12 text-center mb-2 ">
           <div className="mt-2">
-            {/* Bootstrap calendar icon for branding */}
             <i className="bi bi-calendar3" style={{ fontSize: '3rem', color: '#003366' }}></i>
           </div>
+          {/* Welcomeback doesnt make sense on sigup page.*/}
           <h2 className="fw-normal">CampusBook</h2>
           <p className="text-muted">Create your account right here!</p>
         </div>
@@ -155,7 +106,7 @@ export default function SignUp() {
                 <input
                   type="text"
                   className="form-control border-0 border-bottom"
-                  id="username"
+                  id="lastName"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="Enter your first name"
@@ -170,7 +121,7 @@ export default function SignUp() {
                 <input
                   type="text"
                   className="form-control border-0 border-bottom"
-                  id="username"
+                  id="lastName"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="Enter your last name"
@@ -248,6 +199,7 @@ export default function SignUp() {
                   value={userType}
                   onChange={(e) => setUserType(e.target.value)}
                 >
+                  {/* Added default propmpt*/}
                   <option value="" disabled>
                     Please choose your role
                   </option>
@@ -264,11 +216,9 @@ export default function SignUp() {
               )}
 
               {/* Submit Button */}
-              <button
-                type="submit"
-                className="btn btn-primary w-100 py-2 mb-3"
-                onClick={handleSubmit}
-              >
+              {/* Removed onClick={handleSubmit} as the form already handles submission via onSubmit*/}
+              <button type="submit" className="btn btn-primary w-100 py-2 mb-3">
+                {/* Submit Button */}
                 Create Account
               </button>
 

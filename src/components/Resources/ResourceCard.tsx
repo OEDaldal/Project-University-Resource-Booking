@@ -1,48 +1,22 @@
-/**
- * ResourceCard
- * - Displays detailed information about a single resource (like a room, lab, or gym).
- * - Shows an image, description, tags, availability, and action buttons (Book / Edit / Delete).
- *
- * Usage:
- * - Used inside ResourceSection.tsx to render each individual resource in a grid.
- * - Appears in both:
- *    → UserDash.tsx (user view: MUST IMPLEMENT "Book Now" button)
- * TODO: Enable Book now button to make booking on user Dash
- *    → AdminDash.tsx (admin view: shows "Edit" and "Delete" buttons)
- *
- * Dynamic Behavior:
- * - Determines whether to render the **user view** or **admin view** based on which props
- *   (onBook, onEdit, onDelete) are passed in.
- * - Button styling and interactivity change based on the resource's availability.
- *
- * Notes:
- * - Imports and uses TagList.tsx to display associated resource tags.
- * - Uses AvailabilityBadge.tsx to show real-time availability status.
- * - Purely a presentational component — all data and event handlers come from parent props.
- */
+// Displays detailed information about a single resource
 
 import { Button } from 'react-bootstrap';
-// Imports the Bootstrap Button component for consistent styling.
-
 import TagList from './TagList';
-// Imports TagList component (used to display resource-related tags such as “Sports” or “Study”).
-
 import AvailabilityBadge from './AvailabilityBadge';
-// Imports AvailabilityBadge to visually indicate if the resource is available or unavailable.
 
-// Defines the shape of data (props) the component receives from its parent.
+// Defines the props the component receives from its parent.
 interface ResourceCardProps {
-  title: string; // Resource name (e.g., "Library Room A")
-  category: string; // Category of the resource (e.g., "Study Room", "Lab")
-  tags: string[]; // Array of descriptive tags related to the resource
-  capacity: number; // How many people the resource can accommodate
-  imageUrl: string; // Path or URL to display the resource image
-  location: string; // Location string (e.g., "Building A, Floor 2")
-  isAvailable: boolean; // Whether the resource is currently available for booking
-  description: string; // Short text description of the resource
-  onBook?: () => void; // Optional: triggers booking flow (used in UserDash)
-  onEdit?: () => void; // Optional: opens edit modal (used in AdminDash)
-  onDelete?: () => void; // Optional: deletes resource (used in AdminDash)
+  title: string;
+  category: string;
+  tags: string[];
+  capacity: number;
+  imageUrl: string;
+  location: string;
+  isAvailable: boolean;
+  description: string;
+  onBook?: () => void; //  triggers booking flow (used in UserDash)
+  onEdit?: () => void; //  opens edit modal (used in AdminDash)
+  onDelete?: () => void; // deletes resource (used in AdminDash)
 }
 
 // Functional component definition
@@ -68,8 +42,8 @@ function ResourceCard({
       {/* ---------- IMAGE SECTION ---------- */}
       <div className="position-relative">
         <img
-          src={imageUrl} // Displays the resource image
-          alt={title} // Accessibility label for the image
+          src={imageUrl}
+          alt={title}
           className="img-fluid rounded-top"
           style={{ objectFit: 'cover', height: '180px', width: '100%' }}
         />
@@ -88,11 +62,11 @@ function ResourceCard({
         {/* Description (smaller, muted text) */}
         <p className="small text-secondary mb-2">{description}</p>
 
-        {/* Location and capacity info with Bootstrap icons */}
+        {/* Location and capacity info */}
         <p className="bi-geo-alt small mb-1"> {location}</p>
         <p className="bi-people small mb-3"> Capacity: {capacity}</p>
 
-        {/* Tags displayed using the imported TagList component */}
+        {/* Tags displayed  */}
         <TagList tags={tags} />
 
         {/* Spacer pushes action buttons to the bottom of the card */}
@@ -132,5 +106,4 @@ function ResourceCard({
   );
 }
 
-// Export component so it can be used in ResourceSection.tsx (which maps over resources).
 export default ResourceCard;

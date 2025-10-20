@@ -1,17 +1,3 @@
-/* ============================================================
-   Global Styles — CampusBook
-   ------------------------------------------------------------
-   Defines the overall visual theme, color palette, and shared UI styles
-   across all pages and components.
-
-   Includes:
-   • Theming variables (primary/secondary colors)
-   • Button and card styling
-   • Validation input feedback
-   • Tab switch (segmented control) styling
-   • Global spacing adjustments (e.g., navbar offset)
-============================================================ */
-
 /* === Theme Variables === */
 :root {
   --bs-primary: #003366;
@@ -63,9 +49,6 @@ button:active {
   border-color: var(--bs-secondary);
 }
 .btn-primary:active,
-.btn-outline-primary:active {
-  transform: translateY(1px);
-}
 
 /* === Cards & Links === */
 .card {
@@ -130,9 +113,4 @@ a {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   transition: transform 0.25s ease;
   z-index: 1;
-}
-
-/* === Body Offset for Fixed Navbar === */
-body {
-  padding-top: 65px;
 }

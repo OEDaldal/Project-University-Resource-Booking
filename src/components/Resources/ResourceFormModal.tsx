@@ -1,41 +1,19 @@
 /**
- * ResourceFormModal
  * - Provides a form inside a Bootstrap modal to create or edit a resource.
  * - Handles both "Add New Resource" and "Edit Resource" modes dynamically
  *   based on the presence of `editIndex` and `initial` props.
- *
- * Usage:
- * - Used inside AdminDash.tsx, within the "Manage Resources" tab.
- * - Opened when the admin clicks “Add Resource” or edits an existing one.
- * - On submission, sends the updated resource object back to the parent via onSave().
- *
- * Dynamic Behavior:
- * - Switches between Add/Edit modes by checking if `editIndex` is defined.
- * - Automatically fills the form with existing resource data when editing.
- * - Updates local state as the admin types into form fields.
- *
- * Notes:
- * - Uses React-Bootstrap components (Modal, Button, Form) for layout and styling.
- * - Relies on Resource type from context for data structure consistency.
- * - Handles tag input as a comma-separated string, then parses it into an array.
  */
 
 import React, { useEffect, useState } from 'react';
-// useState: to track form inputs
-// useEffect: to populate the form when editing an existing resource
-
 import { Modal, Button, Form } from 'react-bootstrap';
-// Imports Bootstrap components for UI layout and modal behavior
-
 import type { Resource } from '../../context/ResourceTypes';
-// Imports the Resource type so the form matches the expected structure
 
 // Defines the props this modal expects from its parent (AdminDash)
 interface ResourceFormModalProps {
-  show: boolean; // Controls whether the modal is visible
-  onHide: () => void; // Called when the modal is closed
+  show: boolean; // Controls if modal is visible
+  onHide: () => void; // Called when modal is closed
   onSave: (resource: Resource, index?: number) => void; // Called on form submit
-  editIndex?: number; // If defined → we’re editing an existing resource
+  editIndex?: number; // editing an existing resource if defined
   initial?: Resource | null; // Optional initial data for edit mode
 }
 
@@ -66,12 +44,12 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
   const [tagsInput, setTagsInput] = useState<string>('');
 
   // useEffect runs when `initial` or `show` changes
-  // → pre-fills the form when editing, or resets it when adding a new resource
+  // pre-fills the form when editing / resets it when adding a new resource
   useEffect(() => {
     if (initial) {
       // Editing mode — load existing resource data
       setForm(initial);
-      setTagsInput(initial.tags.join(', ')); // Convert array → comma-separated string
+      setTagsInput(initial.tags.join(', ')); // Convert array , comma-separated string
     } else {
       // Adding mode — start with empty fields
       setForm(emptyResource);
@@ -86,8 +64,8 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
     // Parse the tags string into an array of clean tag strings
     const parsedTags = tagsInput
       .split(',')
-      .map((t) => t.trim()) // Remove extra spaces
-      .filter((t): t is string => t.length > 0); // Filter out empty strings
+      .map((t) => t.trim())
+      .filter((t): t is string => t.length > 0);
 
     // Construct the final Resource object to save
     const payload: Resource = {
@@ -214,5 +192,4 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
   );
 };
 
-// Export component for use inside AdminDash.tsx
 export default ResourceFormModal;

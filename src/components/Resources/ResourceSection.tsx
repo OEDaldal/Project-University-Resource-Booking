@@ -1,30 +1,10 @@
 /**
- * ResourceSection
  * - Renders a grid of ResourceCard components, one for each resource in the list.
  * - Acts as a shared layout section used by both Admin and User dashboards.
- *
- * Usage:
- * - Used inside:
- *    → AdminDash.tsx: for managing resources (with Edit/Delete handlers)
- *    → UserDash.tsx: for browsing and booking resources (with Book handler)
- *
- * Dynamic Behavior:
- * - Automatically detects which view to display (Admin or User) based on
- *   which event handler props (onEdit, onDelete, onBook) are passed in.
- * - Displays  fallback message when there are no resources.
- *
- * Notes:
- * - Maps through the array of resources and renders a <ResourceCard /> for each one.
- * - For each resource, the proper callback (edit/delete/book) is dynamically assigned
- *   based on the parent component context.
- * - Purely presentational: does not modify resources itself — all logic is in the parent.
  */
 
 import ResourceCard from './ResourceCard';
-// Imports the card component that visually represents each resource.
-
 import type { Resource } from '../../context/ResourceTypes';
-// Imports the shared Resource type definition for type safety across components.
 
 // Props expected from the parent (AdminDash or UserDash)
 interface ResourceSectionProps {
@@ -62,6 +42,4 @@ function ResourceSection({ resources, onEdit, onDelete, onBook }: ResourceSectio
     </section>
   );
 }
-
-// Export component for use in AdminDash.tsx and UserDash.tsx
 export default ResourceSection;

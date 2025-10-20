@@ -1,99 +1,42 @@
 /**
- * AdminDash.tsx
- * ============================================================
+ * - App's main administrative dashboard.
+ * - Manage campus resources (create, edit, delete)
+ * - View and manage user booking requests (pending, approved, rejected)
+ * - Placeholder for future reports & analytics
  *
- * This file defines the main administrative dashboard for the CampusBook system.
- * It provides a centralized interface where administrators can:
- * - Manage user booking requests (view, approve, reject — currently placeholders).
- * - Create, edit, and delete campus resources (persisted via Context & localStorage).
- * - View reports and analytics (placeholder section for future implementation).
+ *.   Data flow:
+ * - Resources are managed via ResourceContext and persisted in localStorage.
+ * - Booking data is currently static (to be replaced with dynamic BookingContext later).
  *
- * ============================================================
- *
- * • Resource Management:
- *   Admins can add, edit, and delete resources using a modal form component.
- *   Changes persist automatically via the shared ResourceContext, which syncs data
- *   between AdminDash and UserDash.
- *
- * • Booking Management (Static for Now):
- *   Displays mock data for pending and historical bookings, complete with
- *   Approve/Reject action buttons (UI only).
- *
- * • Reports (Placeholder):
- *   Reserved for future data visualization, analytics, and performance summaries.
- *
- *  Components Used:
- * - Header (Navbar): Persistent top navigation bar across all pages.
- * - TabSwitch: Switches between “Bookings,” “Resources,” and “Reports” tabs.
- * - ResourceSection: Displays resource cards in grid/list form (editable in admin view).
- * - ResourceFormModal: Modal window for adding or editing resources interactively.
- *
- *  Data Flow:
- * - `useResources()` Context provides global access to the resource list and updater.
- * - Local changes to resources are stored in localStorage for persistence.
- * - Booking tables use static mock arrays (to be replaced with dynamic data later).
- *
- *  Dynamic Behavior:
- * - `activeTab` controls which main section is displayed.
  * - `showModal` and `editIndex` handle resource creation/editing workflows.
  * - Buttons and tables dynamically render based on current app state.
  *
- *   (TODOs):
- * - Implement real booking management with BookingContext (approve/reject logic).
- * - Integrate actual report generation and visualization.
- * - Replace placeholder booking arrays with persistent dynamic data.
- *
- *   Notes:
- * - All resources created here immediately become visible to regular users via UserDash.
  */
 
 import React, { useState } from 'react';
 import { Button, Badge } from 'react-bootstrap';
-// 👆 Importing React, state hook, and UI components (Button & Badge) from Bootstrap.
-
 import Header from '../components/Layout/Header';
-
-// Top navigation bar shared across multiple pages.
-
 import TabSwitch from '../components/Layout/TabSwitch';
-// Small UI component that toggles between tabs.
-
 import ResourceSection from '../components/Resources/ResourceSection';
-// Displays a grid/list of resources, with optional edit and delete buttons.
-
 import ResourceFormModal from '../components/Resources/ResourceFormModal';
-// Modal window that appears for creating or editing a resource.
-
 import { useResources } from '../context/useResources';
-// Context hook for global resource data (stored in localStorage so it persists across reloads).
-
 import type { Resource } from '../context/ResourceTypes';
-// TypeScript type definition for a resource object (name, location, description, etc.).
 
 const AdminDash: React.FC = () => {
-  // ----------------------------
-  // 🧭 Manage active tab state (bookings/resources/reports)
-  // ----------------------------
+  // Active tab — controls what content is shown
   const [activeTab, setActiveTab] = useState<'bookings' | 'resources' | 'reports'>('bookings');
-  // Default tab = 'bookings'
 
-  // ----------------------------
-  // 🧩 Shared resources context
-  // ----------------------------
+  // Modal controls for create/edit workflow
   const { resources, setResources } = useResources();
   // - `resources`: current list of all resources
   // - `setResources`: updates the list (adds, edits, deletes)
 
-  // ----------------------------
-  // 🪟 Modal control states
-  // ----------------------------
-  const [showModal, setShowModal] = useState(false); // Controls visibility of ResourceFormModal
+  // Modal control states
+  const [showModal, setShowModal] = useState(false);
   const [editIndex, setEditIndex] = useState<number | undefined>(undefined);
   // Stores which resource index is being edited (if any)
 
-  // ----------------------------
-  // 📅 Temporary sample booking data
-  // ----------------------------
+  // Temporary sample booking data (TODO: Replace with Dynamic BookingContext)
   const pendingRequests = [
     {
       user: 'Cristiano',
@@ -135,63 +78,47 @@ const AdminDash: React.FC = () => {
     },
   ];
 
-  // ----------------------------
-  // 💾 Handle create or edit save
-  // ----------------------------
+  // Add or edit a resource depending on provided index
   const handleAddOrEditResource = (resource: Resource, index?: number) => {
     if (typeof index === 'number') {
-      // If index provided → edit existing resource
+      // If index provided , edit existing resource
       const next = [...resources];
       next[index] = resource;
       setResources(next);
     } else {
-      // Else → add new resource to list
+      // Else , add new resource to list
       setResources((prev) => [...prev, resource]);
     }
   };
 
-  // ----------------------------
-  // ❌ Delete a resource by index
-  // ----------------------------
+  // Delete a resource by its index
   const handleDeleteResource = (index: number) => {
     setResources((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // ----------------------------
-  // ✏️ Start editing a resource (open modal)
-  // ----------------------------
+  // Open edit modal for an existing resource
   const handleEditResource = (index: number) => {
     setEditIndex(index); // Save which resource to edit
-    setShowModal(true); // Open modal window
+    setShowModal(true); // Open modal
   };
 
-  // ----------------------------
-  // ➕ Open modal for new resource creation
-  // ----------------------------
+  // Open modal for new resource creation
   const handleCreateResourceClick = () => {
     setEditIndex(undefined); // Clear edit index (new entry)
-    setShowModal(true); // Show modal
+    setShowModal(true); // Open modal
   };
 
-  // ----------------------------
-  // 🧩 Render UI
-  // ----------------------------
   return (
     <div className="bg-light min-vh-100">
-      {/* 🔝 Persistent Navbar at the top */}
       <Header />
 
       <div className="container py-4">
         {/* Dashboard header */}
         <div className="d-flex justify-content-between align-items-center mb-4">
           <h3 className="fw-bold m-0">Admin Dashboard</h3>
-          {/* Small blue badge to indicate the user’s role */}
-          <Badge bg="primary" className="text-uppercase">
-            Administrator
-          </Badge>
         </div>
 
-        {/* 🧭 Tab navigation section */}
+        {/* Tab navigation section */}
         <div className="mb-4">
           <TabSwitch
             activeTab={activeTab}
@@ -204,9 +131,7 @@ const AdminDash: React.FC = () => {
           />
         </div>
 
-        {/* =======================
-           📆 BOOKINGS TAB
-           ======================= */}
+        {/* BOOKINGS TAB */}
         {activeTab === 'bookings' && (
           <>
             {/* Pending booking requests table */}
@@ -304,9 +229,7 @@ const AdminDash: React.FC = () => {
           </>
         )}
 
-        {/* =======================
-           🛠 RESOURCES TAB
-           ======================= */}
+        {/* RESOURCES TAB */}
         {activeTab === 'resources' && (
           <div className="card shadow-sm">
             <div className="card-body">
@@ -339,9 +262,7 @@ const AdminDash: React.FC = () => {
           </div>
         )}
 
-        {/* =======================
-           📊 REPORTS TAB (placeholder)
-           ======================= */}
+        {/* REPORTS TAB (placeholder)*/}
         {activeTab === 'reports' && (
           <div className="card shadow-sm">
             <div className="card-body">

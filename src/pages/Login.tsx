@@ -1,60 +1,20 @@
-/**
- * Login Page
- * ---------------------------------------------
- * Overview:
- * The authentication page for all user roles (students, faculty, and admins).
- * Allows users to log in using stored credentials and redirects them to
- * the appropriate dashboard based on their role.
- *
- * Functionality:
- * - Validates credentials using `verifyCredentials()` from utils/users.ts.
- * - Displays contextual error messages for incorrect credentials or roles.
- * - On successful login:
- *   - Stores session data (`isLoggedIn`, `userType`, `username`) in localStorage.
- *   - Redirects users to `/adminDash` (for admins) or `/userDashboard` (for students/faculty).
- *
- * Dynamic Behavior:
- * - Uses React state to track form input values, selected role, and error feedback.
- * - Navigates programmatically using React Router’s `useNavigate()` hook.
- * - Login outcome (success or failure) updates the UI dynamically.
- *
- * Used Utilities & Components:
- * - `verifyCredentials()` → handles user validation logic.
- * - React-Bootstrap classes → used for layout and styling.
- *
- * TODO:
- * - Implement "Forgot Password" feature.
- * - Integrate with a backend authentication API.
- *
- * Notes:
- * - This page is publicly accessible and acts as a gateway to all role-based dashboards.
- * - Session persistence is handled client-side via localStorage.
- */
-
 import { useNavigate } from 'react-router-dom';
-// React Router hook that lets you move between pages programmatically (e.g., after successful login).
-
 import { useState } from 'react';
-// React hook for managing component state (like input values, error messages, etc.).
-
 import { verifyCredentials } from '../utils/users.ts';
-// A helper function that checks if the username, password, and role match a stored user in users.ts.
+import { IS_LOGGED_IN_KEY, USERNAME_KEY, USER_TYPE_KEY } from '../context/storageKeys';
 
-// This component renders the login page and handles login logic.
 export default function Login() {
-  // ----------------------------
-  // State variables — store user input and messages
-  // ----------------------------
-  const [username, setUsername] = useState(''); // Stores what user types in the username field
-  const [password, setPassword] = useState(''); // Stores password input
-  const [userType, setUserType] = useState(''); // Stores selected role (student/faculty/admin)
-  const [errorMessage, setErrorMessage] = useState(''); // Stores error message if login fails
+  // Storing user input for login
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [userType, setUserType] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
-  const navigate = useNavigate(); //  Used to redirect users after successful login
+  const navigate = useNavigate(); // Redirect users after successful login
 
-  // ----------------------------
-  // handleSubmit(): runs when the user submits the login form
-  // ----------------------------
+  // handleSubmit takes e, the event object
+  // e is used to prevent default behavior of the form submission
+  // username, password, and type are taken from the state variables declared above
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); // Prevents the form from refreshing the page (default browser behavior)
 
@@ -66,27 +26,30 @@ export default function Login() {
     if (!isAuthenticated) {
       switch (res.reason) {
         case 'no_user':
-          setErrorMessage('User not found'); // Username doesn’t exist
+          setErrorMessage('User not found');
           break;
         case 'bad_pass':
-          setErrorMessage('Incorrect password'); // Wrong password
+          setErrorMessage('Incorrect password');
           break;
         case 'bad_role':
-          setErrorMessage('Incorrect role selected'); // Role doesn’t match saved user type
+          setErrorMessage('Incorrect role selected');
           break;
         default:
-          setErrorMessage('Authentication failed'); // Fallback for unexpected errors
+          setErrorMessage('Authentication failed');
       }
       return; // Stop execution — don’t continue to login success part
     }
 
+    // Change: if(!isAuthenticated) check removed.
+    // isAuthenticated will always be true at this point as would have returned in the previous block if it wasnt
+
     // If login is successful, store session info in localStorage
     // This is a simplified way of remembering who is logged in
-    localStorage.setItem('isLoggedIn', 'true');
-    localStorage.setItem('userType', userType);
-    localStorage.setItem('username', username);
+    localStorage.setItem(IS_LOGGED_IN_KEY, 'true');
+    localStorage.setItem(USERNAME_KEY, username);
+    localStorage.setItem(USER_TYPE_KEY, userType);
 
-    // Redirect based on user role
+    // Change: Added navigation to relative Dash depending on user typre
     if (userType === 'admin') {
       navigate('/adminDash'); // Go to admin dashboard
     } else {
@@ -95,16 +58,12 @@ export default function Login() {
     }
   };
 
-  // ----------------------------
-  // UI layout for the login page
-  // ----------------------------
   return (
     <div className="login-page">
-      {/* Top header section with logo and title */}
       <div className="row h-100 justify-content-center align-items-center">
         <div className="col-12 text-center mb-4">
           <div className="mb-3">
-            {/* Calendar icon (Bootstrap Icon) */}
+            {/* Calendar icon */}
             <i className="bi bi-calendar3" style={{ fontSize: '3rem', color: '#003366' }}></i>
           </div>
           <h2 className="fw-normal">Welcome Back</h2>
@@ -126,8 +85,8 @@ export default function Login() {
                 <input
                   id="username"
                   className="form-control"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)} // Updates username state as user types
+                  value={username} // set the value of the input to the username state
+                  onChange={(e) => setUsername(e.target.value)} // Updates username state on input change
                   placeholder="Enter your username"
                 />
               </div>
@@ -141,8 +100,8 @@ export default function Login() {
                   id="password"
                   type="password"
                   className="form-control"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)} // Updates password state
+                  value={password} // set the value of the input to the password state
+                  onChange={(e) => setPassword(e.target.value)} // Updates password state on input change
                   placeholder="Enter your password"
                 />
               </div>
@@ -158,7 +117,10 @@ export default function Login() {
                   value={userType}
                   onChange={(e) => setUserType(e.target.value)} // Updates role selection
                 >
-                  <option value="">Select your role</option>
+                  {/* Change: Select your role option disabled*/}
+                  <option value="" disabled>
+                    Select your role
+                  </option>
                   <option value="student">Student</option>
                   <option value="faculty">Faculty</option>
                   <option value="admin">Admin</option>

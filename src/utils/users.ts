@@ -1,22 +1,13 @@
 /**
- * users.ts
- * ---------------------------------------------
  * Handles all user-related logic for the CampusBook app.
  *
- * Responsibilities:
- * - Load, save, and seed user data (stored in localStorage or users.json).
- * - Create new user accounts with hashed passwords.
- * - Verify login credentials (username, password, role).
- * - Retrieve current logged-in user details.
- *
- * Notes:
- * - Uses `crypto.ts` for SHA-256 password hashing.
- * - Persists user data between sessions via localStorage.
- * - On first run, seeds localStorage with default users from users.json.
+ * Update: All storage key constants have been centralized in `context/storageKeys.ts`
+ * to ensure consistent access across modules.
  */
 
 import base from '../users.json';
 import { sha256Hash } from './crypto.ts';
+import { USERS_KEY } from '../context/storageKeys'; // Centralized key for users
 
 // Defines the structure of a User object
 export type User = {
@@ -28,16 +19,11 @@ export type User = {
   role?: string;
 };
 
-// Storage key for localStorage persistence
-const STORAGE_KEY = 'campusbook_users';
-
-/**
- * Loads users from localStorage (if available),
- * or falls back to users.json for initial seeding.
- */
+// Loads users from localStorage (if available),
+// or falls back to users.json for initial seeding.
 export function loadUsers(): User[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(USERS_KEY); // Uses centralized storage key from context/storageKeys.ts
     if (raw) return JSON.parse(raw) as User[];
   } catch {
     /* ignore malformed data */
@@ -46,27 +32,21 @@ export function loadUsers(): User[] {
   return base.users.map((u: User) => ({ ...u }));
 }
 
-/**
- * Saves a given list of users to localStorage.
- */
+// Saves a given list of users to localStorage.
 export function saveUsers(list: User[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  localStorage.setItem(USERS_KEY, JSON.stringify(list)); // USERS_KEY: centralized storage slot for users
 }
 
-/**
- * Ensures that localStorage is initialized with at least one user list.
- * If empty, it seeds from users.json.
- */
+// Ensures localStorage has an initial user list.
+// If missing, seeds default users from users.json.
 export function ensureSeeded() {
-  if (!localStorage.getItem(STORAGE_KEY)) {
+  if (!localStorage.getItem(USERS_KEY)) {
     saveUsers(loadUsers());
   }
 }
 
-/**
- * Creates a new user account.
- * Validates input, checks for duplicates, hashes password, and saves to storage.
- */
+// Creates a new user account.
+// Validates input, checks for duplicates, hashes password, and saves to storage.
 export async function CreateAccount(
   firstName: string,
   lastName: string,
@@ -74,7 +54,7 @@ export async function CreateAccount(
   email: string,
   password: string,
   confirmPassword: string,
-  role: string = 'user'
+  role: string = 'student'
 ) {
   const normalized = username.trim().toLowerCase();
   const users = loadUsers();
@@ -96,22 +76,22 @@ export async function CreateAccount(
   const hashed = await sha256Hash(password);
 
   users.push({
+    firstName,
+    lastName,
     username: normalized,
     email,
     password: hashed,
     role,
-    firstName,
-    lastName,
   });
 
   saveUsers(users);
   return { ok: true };
 }
 
-/**
- * Verifies a user's login credentials.
- * Compares hashed password and ensures correct role.
- */
+// Verifies a user's credentials during login.
+// - Checks existence
+// - Compares hashed password
+// - Confirms selected role matches stored role
 export async function verifyCredentials(username: string, password: string, role: string) {
   const normalized = username.trim().toLowerCase();
   const users = loadUsers();
@@ -123,28 +103,18 @@ export async function verifyCredentials(username: string, password: string, role
   if (found.password !== hashed) return { ok: false, reason: 'bad_pass' };
 
   if (found.role !== role) {
-    console.log(`Role mismatch: expected ${found.role}, got ${role}`);
+    console.log(`[verifyCredentials] Role mismatch: expected ${found.role}, got ${role}`);
     return { ok: false, reason: 'bad_role' };
   }
 
   return { ok: true };
 }
 
-/**
- * Returns the current logged-in user object (if any).
- */
-export function getCurrentUser() {
-  const username = localStorage.getItem('username');
-  if (!username) return undefined;
-  const users = loadUsers();
-  return users.find((u) => u.username === username.toLowerCase());
-}
-
 /*
  * JSON USERS FOR TESTING LOGIN
  * -----------------------------
- * Must clear users with: resetCampusbookUsers();
+ * Clear users with: resetCampusbookUsers()
  *
- * username: user     password: password   Role: student
- * username: admin    password: admin      Role: admin
+ * username: user     password: password   role: student
+ * username: admin    password: admin      role: admin
  */
