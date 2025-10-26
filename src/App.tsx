@@ -1,29 +1,32 @@
-// import { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import './App.css';
-import Login from './pages/Login.tsx';
-import UserDash from './pages/UserDash.tsx';
-import SignUp from './pages/SignUp.tsx';
 import Landing from './pages/Landing.tsx';
-import AdminDash from './pages/AdminDash';
+import Login from './pages/Login.tsx';
+import SignUp from './pages/SignUp.tsx';
+import AdminDash from './pages/AdminDash.tsx';
+import UserDash from './pages/UserDash.tsx';
+import './App.css';
 
 function App() {
   return (
     <Router>
       <Routes>
-        {/* Redirect "/" to "/landing"
-        This means that the default page will be the landing page, that will then direct to other places */}
-        <Route path="/" element={<Navigate to="/landing" replace />} />
+        {/* Landing page (root URL) */}
+        <Route path="/" element={<Landing />} />
 
+        {/* Login page */}
         <Route path="/login" element={<Login />} />
 
+        {/* Sign-up page */}
         <Route path="/signup" element={<SignUp />} />
 
-        <Route path="/landing" element={<Landing />} />
+        {/* Admin dashboard (for admin users) */}
+        <Route path="/adminDash" element={<AdminDash />} />
 
+        {/* User dashboard (for regular users - Students or faculty) */}
         <Route path="/userDashboard" element={<UserDash />} />
 
-        <Route path="/AdminDash" element={<AdminDash />} />
+        {/* Redirect all unknown routes back to home page */}
+        <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </Router>
   );
