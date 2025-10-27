@@ -1,3 +1,6 @@
+// A set of predefined images for resource representation.
+// That can be used in image selection components.
+
 import BasketballCourtA from '../../assets/ResourceImages/BasketballCourtA.png';
 import ComputerLabA from '../../assets/ResourceImages/ComputerLabA.png';
 import ConferenceRoom301 from '../../assets/ResourceImages/ConferenceRoom301.png';

@@ -2,7 +2,7 @@
 
 function TagList({ tags }: { tags: string[] }) {
   return (
-    <div className="mb-3">
+    <div className="mb-3 ms-2">
       {/* Iterate over each tag in the array and render a styled badge */}
       {tags.map((tag, index) => (
         <span

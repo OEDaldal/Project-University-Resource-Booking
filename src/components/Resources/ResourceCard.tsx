@@ -49,22 +49,22 @@ function ResourceCard({
         />
         {/* Overlayed Availability Badge in the top-right corner of the image */}
         <div className="position-absolute top-0 end-0 m-2">
-          <AvailabilityBadge available={isAvailable} />
+          <AvailabilityBadge available={isAvailable}/>
         </div>
       </div>
 
       {/* ---------- CARD BODY SECTION ---------- */}
       <div className="card-body d-flex flex-column">
         {/* Title and category */}
-        <h5 className="card-title mb-1">{title}</h5>
-        <h6 className="text-muted mb-2">{category}</h6>
+        <h5 className="card-title mb-1 ms-2">{title}</h5>
+        <h6 className="text-muted mb-4 ms-2">{category}</h6>
 
         {/* Description (smaller, muted text) */}
-        <p className="small text-secondary mb-2">{description}</p>
+        <p className="small text-secondary 3 ms-2">{description}</p>
 
         {/* Location and capacity info */}
-        <p className="bi-geo-alt small mb-1"> {location}</p>
-        <p className="bi-people small mb-3"> Capacity: {capacity}</p>
+        <p className="bi-geo-alt small mb-1 ms-2"> {location}</p>
+        <p className="bi-people small mb-3 ms-2"> Capacity: {capacity}</p>
 
         {/* Tags displayed  */}
         <TagList tags={tags} />

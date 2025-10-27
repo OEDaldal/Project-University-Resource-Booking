@@ -1,3 +1,7 @@
+/*  A modal dialog component for selecting an image from a predefined set of options.
+ *  Allows users to choose an image visually and confirms the selection.
+ */
+
 import { useState } from 'react';
 import { Modal, Button, Row, Col, Card } from 'react-bootstrap';
 
@@ -8,16 +12,17 @@ export interface ImageOptions {
 }
 
 interface ImagePickerModalProps {
-  show: boolean;
-  onHide: () => void;
-  onSelect: (imageSrc: string) => void;
-  images: ImageOptions[];
-  initialSelectedId?: string;
+  show: boolean; // Controls modal visibility
+  onHide: () => void; // Called when modal is closed
+  onSelect: (imageSrc: string) => void; // Called with selected image src
+  images: ImageOptions[]; // Array of available images to choose from
+  initialSelectedId?: string; // Optional initially selected image ID
 }
 
 function ImagePickerModal({ show, onHide, onSelect, images, initialSelectedId }: ImagePickerModalProps) {
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId ?? null);
 
+  // Handles confirming the selected image
   const handleConfirm = () => {
     const selectedImage = images.find((img) => img.id === selectedId);
     if (selectedImage) {
