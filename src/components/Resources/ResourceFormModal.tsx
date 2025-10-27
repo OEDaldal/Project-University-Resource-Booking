@@ -7,6 +7,8 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Button, Form } from 'react-bootstrap';
 import type { Resource } from '../../context/ResourceTypes';
+import ImagePickerModal from './ImagePickerModal.tsx';
+import { imageCatalog } from './ImageCatalog.ts';
 
 // Defines the props this modal expects from its parent (AdminDash)
 interface ResourceFormModalProps {
@@ -42,6 +44,9 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
 
   // Separate state for tags (typed as a single string in the input)
   const [tagsInput, setTagsInput] = useState<string>('');
+
+  // State to control visibility of the ImagePickerModal
+  const [showImagePicker, setShowImagePicker] = useState(false);
 
   // useEffect runs when `initial` or `show` changes
   // pre-fills the form when editing / resets it when adding a new resource
@@ -148,12 +153,27 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
 
           {/* Image URL input */}
           <Form.Group className="mb-3">
-            <Form.Label>Image URL</Form.Label>
-            <Form.Control
-              value={form.imageUrl}
-              onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-            />
+            <Form.Label>Image</Form.Label>
+            <div className="d-flex align-items-center gap-3">
+              {form.imageUrl && (
+                <img
+                src={form.imageUrl}
+                alt="Selected"
+                style={{ width: '80px', height: '60px', objectFit: 'cover', borderRadius: '5px', border: '1px solid #ddd' }}
+              />
+              )}
+              <Button variant="outline-primary" onClick={() => setShowImagePicker(true)}>
+                Choose Image
+              </Button>
+            </div>
           </Form.Group>
+
+          <ImagePickerModal
+            show={showImagePicker}
+            onHide={() => setShowImagePicker(false)}
+            onSelect={(img) => setForm({ ...form, imageUrl: img })}
+            images={imageCatalog}
+          />
 
           {/* Tags input */}
           <Form.Group className="mb-3">

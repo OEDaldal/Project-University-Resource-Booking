@@ -2,6 +2,7 @@
  * - The `Resource` interface defines what a single resource looks like
  * - The `ResourceContextType` interface defines what the context provides to the app.
  */
+import React from 'react';
 
 // Describes a single resource entity
 export interface Resource {

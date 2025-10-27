@@ -36,7 +36,7 @@ function ResourceSection({ resources, onEdit, onDelete, onBook }: ResourceSectio
           ))
         ) : (
           // If there are no resources, display a helpful message
-          <p className="text-muted text-center">No resources yet. Add one to get started!</p>
+          <p className="text-muted text-center">No resources yet. Wait for administrators to add one.</p>
         )}
       </div>
     </section>
