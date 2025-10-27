@@ -21,16 +21,16 @@ function ResourceSection({ resources, onEdit, onDelete, onBook }: ResourceSectio
       <div className="row">
         {/* If resources exist, render them in a responsive 3-column grid */}
         {resources.length > 0 ? (
-          resources.map((r, index) => (
+          resources.map((resource, index) => (
             <div className="col-md-4 mb-4" key={index}>
               {/* Render individual resource card */}
               <ResourceCard
-                {...r} // Spread operator passes all resource fields (title, tags, etc.)
+                resource={resource} // Spread operator passes all resource fields (title, tags, etc.)
                 // Conditional callbacks:
                 // If parent provided handlers, wrap them to include the resource index
-                onEdit={onEdit ? () => onEdit(index) : undefined}
-                onDelete={onDelete ? () => onDelete(index) : undefined}
-                onBook={onBook ? () => onBook(index) : undefined}
+                onEdit={() => onEdit?.(index)}
+                onDelete={() => onDelete?.(index)}
+                onBook={() => onBook?.(index)}
               />
             </div>
           ))

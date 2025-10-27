@@ -3,6 +3,7 @@
  * - Defines TypeScript interfaces for all booking-related data structures.
  * - Ensures type safety across the app wherever bookings are created, modified, or displayed.
  */
+import React from 'react';
 
 // Describes the shape of a single booking record
 export interface Booking {
