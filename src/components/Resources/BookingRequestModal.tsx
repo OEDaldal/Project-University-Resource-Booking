@@ -44,9 +44,8 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
   const [purpose, setPurpose] = useState('');
 
   const timeSlots = [
-    '08:00 AM', '09:30 AM', '11:00 AM', '12:30 PM',
-    '02:00 PM', '03:30 PM', '05:00 PM', '06:30 PM',
-    '08:00 PM', '09:30 PM', '11:00 PM'
+    '08:00 - 09:30', '09:30 - 11:00', '11:00 - 12:30', '12:30 - 14:00',
+    '14:00 - 15:30', '15:30 - 17:00', '17:00 - 18:30'
     ];
 
   // Handle time slot selection
@@ -103,15 +102,15 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
 
       <Modal.Body>
         <div className='text-center mb-3'>
-          <img src={resource.imageUrl} alt={resource.title} className="img-fluid rounded" style={{ width: '100%', borderRadius: '8px', maxHeight: '250px', objectFit: 'cover' }} />
+          <img src={resource.imageUrl} alt={resource.title} className="img-fluid rounded" style={{ width: '100%', borderRadius: '8px', maxHeight: '200px', objectFit: 'cover' }} />
           <p className="mt-2">
             Location: {resource.location}
             Capacity: {resource.capacity}
           </p>
         </div>
 
-        <div className="mb-3">
-          <Calendar
+        <div className="mb-3 centered">
+          <Calendar className="ms-auto me-auto"
             onChange={(value) => {
               if (value instanceof Date) {
                 setSelectedDate(value);
@@ -121,7 +120,7 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
           />
         </div>
 
-        <div className="d-flex flex-wrap gap-2 mb-3">
+        <div className="d-flex flex-wrap gap-2 mb-3 me-auto ms-auto">
           {timeSlots.map((slot) => (
             <Button
               key={slot}
