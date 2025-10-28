@@ -21,6 +21,8 @@ export default function UserDash() {
   const { resources } = useResources();
   const { bookings } = useBookings();
 
+  const myBookings = bookings.filter(b => b.status === 'approved' || b.status === 'pending');
+
 
 
   return (
@@ -52,7 +54,7 @@ export default function UserDash() {
             <h5 className="mb-3">My Bookings</h5>
             {bookings.length > 0 ? (
               <ul className="list-group">
-                {bookings.map((b, i) => (
+                {myBookings.map((b, i) => (
                   <li key={i} className="list-group-item">
                     <strong>{b.resourceTitle}</strong> — {b.resourceLocation}
                     <br />

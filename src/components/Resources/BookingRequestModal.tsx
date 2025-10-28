@@ -5,7 +5,7 @@
  *  Sends the request to admins for approval.
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Modal, Button, Form } from 'react-bootstrap';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
@@ -46,7 +46,7 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
   const timeSlots = [
     '08:00 - 09:30', '09:30 - 11:00', '11:00 - 12:30', '12:30 - 14:00',
     '14:00 - 15:30', '15:30 - 17:00', '17:00 - 18:30'
-    ];
+  ];
 
   // Handle time slot selection
   const handleSlotClick = (slot: string) => {
@@ -75,13 +75,24 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
     // Update global bookings state
     setBookings(prev => [...prev, newBooking]);
 
-    // Mark resource as unavailable
+    // Mark the specific time slot of a resource as booked (pending)
     setResources(prev =>
       prev.map(r =>
-        r.title === resource.title ? { ...r, isAvailable: false } : r
+        r.title === resource.title
+          ? {
+            ...r,
+            bookedSlots: [
+              ...(r.bookedSlots || []),
+              {
+                date: selectedDate.toISOString().split('T')[0],
+                time: selectedSlot,
+                status: 'pending',
+              },
+            ],
+          }
+          : r
       )
     );
-
     onHide();
   };
 
@@ -94,8 +105,24 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
     );
   };
 
+  useEffect(() => {
+    if (show) {
+      // Reset form when modal is shown
+      setSelectedDate(null);
+      setSelectedSlot('');
+      setPurpose('');
+    }
+  }, [show]);
+
+  const handleClose = () => {
+    setSelectedDate(null);
+    setSelectedSlot('');
+    setPurpose('');
+    onHide();
+  }
+
   return (
-    <Modal show={show} onHide={onHide} centered size="lg">
+    <Modal show={show} onHide={handleClose} centered size="lg">
       <Modal.Header closeButton>
         <Modal.Title>Request Booking for {resource.title}</Modal.Title>
       </Modal.Header>
@@ -111,12 +138,12 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
 
         <div className="mb-3 centered">
           <Calendar className="ms-auto me-auto"
-            onChange={(value) => {
-              if (value instanceof Date) {
-                setSelectedDate(value);
-              }
-            }}
-            value={selectedDate}
+                    onChange={(value) => {
+                      if (value instanceof Date) {
+                        setSelectedDate(value);
+                      }
+                    }}
+                    value={selectedDate}
           />
         </div>
 
@@ -124,12 +151,12 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
           {timeSlots.map((slot) => (
             <Button
               key={slot}
-            onClick={() => handleSlotClick(slot)}
-            variant={
-              isSlotUnavailable(slot)
-                ? 'secondary' : selectedSlot === slot ? 'primary' : 'outline-primary'
-            }
-            disabled={isSlotUnavailable(slot)}>
+              onClick={() => handleSlotClick(slot)}
+              variant={
+                isSlotUnavailable(slot)
+                  ? 'secondary' : selectedSlot === slot ? 'primary' : 'outline-primary'
+              }
+              disabled={isSlotUnavailable(slot)}>
               {slot}
             </Button>
           ))}

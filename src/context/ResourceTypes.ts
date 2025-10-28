@@ -14,6 +14,7 @@ export interface Resource {
   location: string;
   isAvailable: boolean;
   description: string;
+  bookedSlots: { date: string; time: string; status: string }[];
 }
 
 // Defines the shape of the global resource context
