@@ -186,6 +186,6 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
       </Modal.Footer>
     </Modal>
   );
-};
+}
 
 export default BookingRequestModal;

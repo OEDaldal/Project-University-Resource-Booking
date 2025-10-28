@@ -29,6 +29,7 @@ const emptyResource: Resource = {
   location: '',
   isAvailable: true,
   description: '',
+  bookedSlots: [],
 };
 
 // Functional component definition
