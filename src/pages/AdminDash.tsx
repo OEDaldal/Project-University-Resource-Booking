@@ -22,6 +22,7 @@ import ResourceFormModal from '../components/Resources/ResourceFormModal';
 import { useResources } from '../context/useResources';
 import { useBookings } from '../context/useBookings';
 import type { Resource } from '../context/ResourceTypes';
+import StatsSection from '../components/AdminStats/StatsSection';
 
 const AdminDash: React.FC = () => {
   // Active tab — controls what content is shown
@@ -41,19 +42,19 @@ const AdminDash: React.FC = () => {
   // Stores which resource index is being edited (if any)
 
   // Filter bookings to get only pending requests
-  const pendingRequests = bookings.filter(b => b.status === 'pending');
+  const pendingRequests = bookings.filter((b) => b.status === 'pending');
 
   // All bookings (no filter)
   const allBookings = bookings;
 
   // Approve a booking request by its ID
   const handleApprove = (id: string) => {
-    setBookings( prev => prev.map(b => b.id === id ? {...b, status: "approved"} : b));
-  }
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'approved' } : b)));
+  };
 
   const handleReject = (id: string) => {
-    setBookings( prev => prev.map(b => b.id === id ? {...b, status: "rejected"} : b));
-  }
+    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'rejected' } : b)));
+  };
 
   // Add or edit a resource depending on provided index
   const handleAddOrEditResource = (resource: Resource, index?: number) => {
@@ -141,7 +142,12 @@ const AdminDash: React.FC = () => {
                           <td>{req.purpose}</td>
                           <td className="text-end">
                             {/* Approve & Reject buttons */}
-                            <Button variant="success" size="sm" className="me-2" onClick={() => handleApprove(req.id)}>
+                            <Button
+                              variant="success"
+                              size="sm"
+                              className="me-2"
+                              onClick={() => handleApprove(req.id)}
+                            >
                               <i className="bi bi-check-circle me-1"></i> Approve
                             </Button>
 
@@ -240,12 +246,15 @@ const AdminDash: React.FC = () => {
           </div>
         )}
 
-        {/* REPORTS TAB (placeholder)*/}
+        {/* REPORTS TAB - Updated with StatsSection */}
         {activeTab === 'reports' && (
           <div className="card shadow-sm">
             <div className="card-body">
               <h5 className="card-title">Reports & Stats</h5>
-              <p className="text-muted">Coming soon…</p>
+              <p className="text-muted mb-4">System usage statistics and analytics</p>
+
+              {/* New Stats Section Integration */}
+              <StatsSection />
             </div>
           </div>
         )}
