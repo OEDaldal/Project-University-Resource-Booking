@@ -22,7 +22,7 @@ import ResourceFormModal from '../components/Resources/ResourceFormModal';
 import { useResources } from '../context/useResources';
 import { useBookings } from '../context/useBookings';
 import type { Resource } from '../context/ResourceTypes';
-import StatsSection from '../components/AdminStats/StatsSection';
+import StatsSection from '../components/Admin/StatsSection';
 
 const AdminDash: React.FC = () => {
   // Active tab — controls what content is shown
@@ -194,8 +194,8 @@ const AdminDash: React.FC = () => {
                                 b.status === 'approved'
                                   ? 'primary'
                                   : b.status === 'pending'
-                                  ? 'warning'
-                                  : 'danger'
+                                    ? 'warning'
+                                    : 'danger'
                               }
                               text={b.status === 'pending' ? 'dark' : 'white'}
                               className="text-capitalize"
