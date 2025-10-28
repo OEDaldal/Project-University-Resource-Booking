@@ -5,6 +5,7 @@ import SignUp from './pages/SignUp.tsx';
 import AdminDash from './pages/AdminDash.tsx';
 import UserDash from './pages/UserDash.tsx';
 import './App.css';
+import UserSettings from './pages/UserSettings.tsx';
 
 function App() {
   return (
@@ -25,8 +26,12 @@ function App() {
         {/* User dashboard (for regular users - Students or faculty) */}
         <Route path="/userDashboard" element={<UserDash />} />
 
+        <Route path="/settings" element={<UserSettings />} />
+
         {/* Redirect all unknown routes back to home page */}
         <Route path="*" element={<Navigate to="/" />} />
+
+
       </Routes>
     </Router>
   );
