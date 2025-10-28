@@ -8,7 +8,7 @@
  * - Resources are shared globally via ResourceContext.
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import TabSwitch from '../components/Layout/TabSwitch.tsx';
 import ResourceSection from '../components/Resources/ResourceSection.tsx';
 import { useResources } from '../context/useResources.ts';
@@ -17,6 +17,12 @@ import { useBookings } from '../context/useBookings.ts';
 
 
 export default function UserDash() {
+
+  // Set page title on component mount
+  useEffect(() => {
+    document.title = 'User Dashboard | CampusBook';
+  }, []);
+
   const [activeTab, setActiveTab] = useState<'resources' | 'bookings'>('resources');
   const { resources } = useResources();
   const { bookings } = useBookings();

@@ -1,9 +1,15 @@
 import { useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { verifyCredentials } from '../utils/users.ts';
 import { IS_LOGGED_IN_KEY, USERNAME_KEY, USER_TYPE_KEY } from '../context/storageKeys';
 
 export default function Login() {
+
+  // Set page title on component mount
+  useEffect(() => {
+    document.title = 'Login | CampusBook';
+  }, []);
+
   // Storing user input for login
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
