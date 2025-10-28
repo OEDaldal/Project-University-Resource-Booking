@@ -20,11 +20,15 @@ import TabSwitch from '../components/Layout/TabSwitch';
 import ResourceSection from '../components/Resources/ResourceSection';
 import ResourceFormModal from '../components/Resources/ResourceFormModal';
 import { useResources } from '../context/useResources';
+import { useBookings } from '../context/useBookings';
 import type { Resource } from '../context/ResourceTypes';
 
 const AdminDash: React.FC = () => {
   // Active tab — controls what content is shown
   const [activeTab, setActiveTab] = useState<'bookings' | 'resources' | 'reports'>('bookings');
+
+  // Access global bookings state and setter
+  const { bookings, setBookings } = useBookings();
 
   // Modal controls for create/edit workflow
   const { resources, setResources } = useResources();
@@ -36,47 +40,20 @@ const AdminDash: React.FC = () => {
   const [editIndex, setEditIndex] = useState<number | undefined>(undefined);
   // Stores which resource index is being edited (if any)
 
-  // Temporary sample booking data (TODO: Replace with Dynamic BookingContext)
-  const pendingRequests = [
-    {
-      user: 'Cristiano',
-      resource: 'Gym',
-      date: '10/12/2025',
-      time: '10:00 - 13:00',
-      purpose: 'Abs, Abs, and Abs',
-    },
-    {
-      user: 'Omer Daldal',
-      resource: 'Private Bathroom',
-      date: '2/5/2099',
-      time: '10:15 - 19:15',
-      purpose: 'You know',
-    },
-  ];
+  // Filter bookings to get only pending requests
+  const pendingRequests = bookings.filter(b => b.status === 'pending');
 
-  const allBookings = [
-    {
-      user: 'Cristiano',
-      resource: 'Gym',
-      date: '10/12/2025',
-      time: '10:00 - 13:00',
-      status: 'pending' as const,
-    },
-    {
-      user: 'Cristiano',
-      resource: 'Gym',
-      date: '10/12/2025',
-      time: '10:00 - 13:00',
-      status: 'approved' as const,
-    },
-    {
-      user: 'Cristiano',
-      resource: 'Gym',
-      date: '10/12/2025',
-      time: '10:00 - 13:00',
-      status: 'rejected' as const,
-    },
-  ];
+  // All bookings (no filter)
+  const allBookings = bookings;
+
+  // Approve a booking request by its ID
+  const handleApprove = (id: string) => {
+    setBookings( prev => prev.map(b => b.id === id ? {...b, status: "approved"} : b));
+  }
+
+  const handleReject = (id: string) => {
+    setBookings( prev => prev.map(b => b.id === id ? {...b, status: "rejected"} : b));
+  }
 
   // Add or edit a resource depending on provided index
   const handleAddOrEditResource = (resource: Resource, index?: number) => {
@@ -157,17 +134,18 @@ const AdminDash: React.FC = () => {
                     <tbody>
                       {pendingRequests.map((req, i) => (
                         <tr key={i}>
-                          <td>{req.user}</td>
-                          <td>{req.resource}</td>
+                          <td>{req.username}</td>
+                          <td>{req.resourceTitle}</td>
                           <td>{req.date}</td>
                           <td>{req.time}</td>
                           <td>{req.purpose}</td>
                           <td className="text-end">
-                            {/* Approve & Reject buttons (not yet functional) */}
-                            <Button variant="success" size="sm" className="me-2">
+                            {/* Approve & Reject buttons */}
+                            <Button variant="success" size="sm" className="me-2" onClick={() => handleApprove(req.id)}>
                               <i className="bi bi-check-circle me-1"></i> Approve
                             </Button>
-                            <Button variant="danger" size="sm">
+
+                            <Button variant="danger" size="sm" onClick={() => handleReject(req.id)}>
                               <i className="bi bi-x-circle me-1"></i> Reject
                             </Button>
                           </td>
@@ -199,8 +177,8 @@ const AdminDash: React.FC = () => {
                     <tbody>
                       {allBookings.map((b, i) => (
                         <tr key={i}>
-                          <td>{b.user}</td>
-                          <td>{b.resource}</td>
+                          <td>{b.username}</td>
+                          <td>{b.resourceTitle}</td>
                           <td>{b.date}</td>
                           <td>{b.time}</td>
                           <td>

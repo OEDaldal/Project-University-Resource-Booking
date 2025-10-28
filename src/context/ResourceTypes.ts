@@ -2,6 +2,7 @@
  * - The `Resource` interface defines what a single resource looks like
  * - The `ResourceContextType` interface defines what the context provides to the app.
  */
+import React from 'react';
 
 // Describes a single resource entity
 export interface Resource {
@@ -13,6 +14,7 @@ export interface Resource {
   location: string;
   isAvailable: boolean;
   description: string;
+  bookedSlots: { date: string; time: string; status: string }[];
 }
 
 // Defines the shape of the global resource context
