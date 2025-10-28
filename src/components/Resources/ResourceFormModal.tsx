@@ -9,6 +9,7 @@ import { Modal, Button, Form } from 'react-bootstrap';
 import type { Resource } from '../../context/ResourceTypes';
 import ImagePickerModal from './ImagePickerModal.tsx';
 import { imageCatalog } from './ImageCatalog.ts';
+import UnavailabilityModal from './UnavailabilityModal.tsx';
 
 // Defines the props this modal expects from its parent (AdminDash)
 interface ResourceFormModalProps {
@@ -30,16 +31,17 @@ const emptyResource: Resource = {
   isAvailable: true,
   description: '',
   bookedSlots: [],
+  unavailableDates: [],
 };
 
 // Functional component definition
 const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
-  show,
-  onHide,
-  onSave,
-  editIndex,
-  initial,
-}) => {
+                                                               show,
+                                                               onHide,
+                                                               onSave,
+                                                               editIndex,
+                                                               initial,
+                                                             }) => {
   // Local state for form data (mirrors Resource structure)
   const [form, setForm] = useState<Resource>(emptyResource);
 
@@ -48,6 +50,9 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
 
   // State to control visibility of the ImagePickerModal
   const [showImagePicker, setShowImagePicker] = useState(false);
+
+  // State to control visibility of the Unavailability Dates modal
+  const [showUnavailabilityModal, setShowUnavailabilityModal] = useState(false);
 
   // useEffect runs when `initial` or `show` changes
   // pre-fills the form when editing / resets it when adding a new resource
@@ -158,10 +163,16 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
             <div className="d-flex align-items-center gap-3">
               {form.imageUrl && (
                 <img
-                src={form.imageUrl}
-                alt="Selected"
-                style={{ width: '80px', height: '60px', objectFit: 'cover', borderRadius: '5px', border: '1px solid #ddd' }}
-              />
+                  src={form.imageUrl}
+                  alt="Selected"
+                  style={{
+                    width: '80px',
+                    height: '60px',
+                    objectFit: 'cover',
+                    borderRadius: '5px',
+                    border: '1px solid #ddd',
+                  }}
+                />
               )}
               <Button variant="outline-primary" onClick={() => setShowImagePicker(true)}>
                 Choose Image
@@ -186,14 +197,35 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
             />
           </Form.Group>
 
-          {/* Availability toggle (switch style) */}
-          <Form.Check
-            type="switch"
-            id="isAvailable"
-            label="Available for booking"
-            checked={form.isAvailable}
-            onChange={(e) => setForm({ ...form, isAvailable: e.target.checked })}
+          {/* Button for Unavailability Dates management */}
+          <Button
+            variant="outline-warning"
+            size="sm"
+            onClick={() => setShowUnavailabilityModal(true)}
+          >
+            Manage Unavailability Schedules
+          </Button>
+
+          <UnavailabilityModal
+            show={showUnavailabilityModal}
+            onHide={() => setShowUnavailabilityModal(false)}
+            existingDates={form.unavailableDates || []}
+            onSave={(newEntry) => {
+              setForm((prev) => ({
+                ...prev,
+                unavailableDates: [...(prev.unavailableDates || []), newEntry],
+              }));
+            }}
+            onRemove={(updatedDates) => {
+              setForm((prev) => ({
+                ...prev,
+                unavailableDates: updatedDates.filter(
+                  (d) => d && d.date && (d.startTime || d.endTime)
+                ),
+              }));
+            }}
           />
+
         </Modal.Body>
 
         {/* ---------- MODAL FOOTER ---------- */}

@@ -1,10 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import SettingsItem from "../components/Settings/SettingsItem";
 import { verifyCredentials } from '../utils/users';
 import { useNavigate } from 'react-router-dom';
 import { USERS_KEY, USERNAME_KEY } from '../context/storageKeys';
 
 const UserSettings = () => {
+
+  // Set page title on component mount
+  useEffect(() => {
+    document.title = 'Settings | CampusBook';
+  }, []);
+
     const navigate = useNavigate();
 
     const originalUsername = localStorage.getItem(USERNAME_KEY) || '';

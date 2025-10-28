@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { CreateAccount } from '../utils/users.ts';
 import { USERS_KEY } from '../context/storageKeys';
 
@@ -26,6 +26,12 @@ window.resetCampusbookUsers = () => {
 
 // Update: Added first and Last requirement name for signup
 export default function SignUp() {
+
+  // Set page title on component mount
+  useEffect(() => {
+    document.title = 'Register | CampusBook';
+  }, []);
+
   const [firstName, setFirstName] = useState(''); // Added first and Last name for signup
   const [lastName, setLastName] = useState('');
   const [username, setUsername] = useState('');

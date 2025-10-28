@@ -13,7 +13,7 @@
  *
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button, Badge } from 'react-bootstrap';
 import Header from '../components/Layout/Header';
 import TabSwitch from '../components/Layout/TabSwitch';
@@ -25,6 +25,12 @@ import type { Resource } from '../context/ResourceTypes';
 import StatsSection from '../components/Admin/StatsSection';
 
 const AdminDash: React.FC = () => {
+
+  // Set page title on component mount
+  useEffect(() => {
+    document.title = 'Admin Dashboard | CampusBook';
+  }, []);
+
   // Active tab — controls what content is shown
   const [activeTab, setActiveTab] = useState<'bookings' | 'resources' | 'reports'>('bookings');
 
@@ -109,7 +115,7 @@ const AdminDash: React.FC = () => {
           />
         </div>
 
-        {/* BOOKINGS TAB */}
+        {/* MANAGE BOOKINGS TAB */}
         {activeTab === 'bookings' && (
           <>
             {/* Pending booking requests table */}
@@ -213,7 +219,7 @@ const AdminDash: React.FC = () => {
           </>
         )}
 
-        {/* RESOURCES TAB */}
+        {/* MANAGE RESOURCES TAB */}
         {activeTab === 'resources' && (
           <div className="card shadow-sm">
             <div className="card-body">

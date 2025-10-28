@@ -20,7 +20,6 @@ interface ResourceCardProps {
 // Functional component definition
 function ResourceCard({
   resource,
-  onBook,
   onEdit,
   onDelete,
 }: ResourceCardProps) {
