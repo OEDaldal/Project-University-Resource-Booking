@@ -22,7 +22,7 @@ import ResourceFormModal from '../components/Resources/ResourceFormModal';
 import { useResources } from '../context/useResources';
 import { useBookings } from '../context/useBookings';
 import type { Resource } from '../context/ResourceTypes';
-import StatsSection from '../components/AdminStats/StatsSection';
+import StatsSection from '../components/Admin/StatsSection';
 
 const AdminDash: React.FC = () => {
   // Active tab — controls what content is shown
@@ -109,7 +109,7 @@ const AdminDash: React.FC = () => {
           />
         </div>
 
-        {/* BOOKINGS TAB */}
+        {/* MANAGE BOOKINGS TAB */}
         {activeTab === 'bookings' && (
           <>
             {/* Pending booking requests table */}
@@ -213,7 +213,7 @@ const AdminDash: React.FC = () => {
           </>
         )}
 
-        {/* RESOURCES TAB */}
+        {/* MANAGE RESOURCES TAB */}
         {activeTab === 'resources' && (
           <div className="card shadow-sm">
             <div className="card-body">

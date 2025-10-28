@@ -109,14 +109,14 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
     if (show) {
       // Reset form when modal is shown
       setSelectedDate(null);
-      setSelectedSlot('');
+      setSelectedSlot(null);
       setPurpose('');
     }
   }, [show]);
 
   const handleClose = () => {
     setSelectedDate(null);
-    setSelectedSlot('');
+    setSelectedSlot(null);
     setPurpose('');
     onHide();
   }
@@ -131,7 +131,7 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
         <div className='text-center mb-3'>
           <img src={resource.imageUrl} alt={resource.title} className="img-fluid rounded" style={{ width: '100%', borderRadius: '8px', maxHeight: '200px', objectFit: 'cover' }} />
           <p className="mt-2">
-            Location: {resource.location}
+            Location: {resource.location} <br/>
             Capacity: {resource.capacity}
           </p>
         </div>
