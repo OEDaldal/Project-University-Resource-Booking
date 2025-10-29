@@ -54,12 +54,21 @@ function BookingRequestModal({ show, onHide, resource, initialBooking = null }: 
     setSelectedSlot(slot);
   }
 
-  // Check if a time slot is already booked for the selected date (approved bookings block)
+  // Check if a time slot is already booked for the selected date.
+  // Ignore the booking being edited (initialBooking) so the user can keep their own slot.
+  // Block both approved and pending bookings to avoid double-booking.
   const isSlotUnavailable = (slot: string) => {
     if (!selectedDate) return false;
     const dateStr = selectedDate.toISOString().split('T')[0];
     return bookings.some(
-      (b) => b.resourceTitle === resource.title && b.date === dateStr && b.time === slot && b.status === 'approved'
+      (b) =>
+        b.resourceTitle === resource.title &&
+        b.date === dateStr &&
+        b.time === slot &&
+        // allow the same booking being edited to appear available
+        b.id !== initialBooking?.id &&
+        // treat pending/approved as occupied
+        (b.status === 'approved' || b.status === 'pending')
     );
   };
 
@@ -96,29 +105,48 @@ function BookingRequestModal({ show, onHide, resource, initialBooking = null }: 
       bookedAt: initialBooking?.bookedAt || new Date().toISOString(),
     };
 
+    // Prevent double-booking on submit (for new bookings or when changing to a slot already taken by another booking)
+    const conflict = bookings.some(
+      (b) =>
+        b.resourceTitle === newBooking.resourceTitle &&
+        b.date === newBooking.date &&
+        b.time === newBooking.time &&
+        b.id !== newBooking.id && // allow own booking when editing
+        (b.status === 'approved' || b.status === 'pending')
+    );
+    if (conflict) {
+      alert('Selected time slot is already taken. Please choose another slot.');
+      return;
+    }
+
     if (initialBooking) {
       // Replace existing booking in bookings state
       setBookings(prev => prev.map(b => (b.id === initialBooking.id ? newBooking : b)));
 
-      // Update resources: remove the old booked slot from the original resource, add new slot to the selected resource
+      // Single atomic update to resources: remove old slot from original resource and add new slot to the selected resource
       setResources(prev =>
         prev.map(r => {
-          // remove slot from original resource (if it exists)
+          // start with current bookedSlots or empty array
+          const current = [...(r.bookedSlots || [])];
+
+          // if this is the original resource where the booking was, remove the old slot
           if (r.title === initialBooking.resourceTitle) {
-            const filteredSlots = (r.bookedSlots || []).filter(
+            const filtered = current.filter(
               (s: any) => !(s.date === initialBooking.date && s.time === initialBooking.time)
             );
-            return { ...r, bookedSlots: filteredSlots };
+            // if the resource is also the target resource, we'll add new slot below
+            return { ...r, bookedSlots: filtered };
           }
-          return r;
-        })
-      );
 
-      // now add the new slot to the (possibly same or different) resource
-      setResources(prev =>
-        prev.map(r =>
-          r.title === resource.title
-            ? {
+          return r;
+        }).map(r => {
+          // now add new slot to the target resource (avoid duplicates)
+          if (r.title === resource.title) {
+            const exists = (r.bookedSlots || []).some(
+              (s: any) => s.date === newBooking.date && s.time === newBooking.time
+            );
+            if (exists) return r;
+            return {
               ...r,
               bookedSlots: [
                 ...(r.bookedSlots || []),
@@ -128,12 +156,13 @@ function BookingRequestModal({ show, onHide, resource, initialBooking = null }: 
                   status: newBooking.status,
                 },
               ],
-            }
-            : r
-        )
+            };
+          }
+          return r;
+        })
       );
     } else {
-      // Create new booking path (same as before)
+      // Create new booking path
       setBookings(prev => [...prev, newBooking]);
 
       // Mark the specific time slot of a resource as booked (pending)
