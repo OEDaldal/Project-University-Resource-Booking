@@ -13,7 +13,7 @@
  *
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button, Badge } from 'react-bootstrap';
 import Header from '../components/Layout/Header';
 import TabSwitch from '../components/Layout/TabSwitch';
@@ -23,6 +23,7 @@ import { useResources } from '../context/useResources';
 import { useBookings } from '../context/useBookings';
 import type { Resource } from '../context/ResourceTypes';
 import StatsSection from '../components/Admin/StatsSection';
+import { useNavigate } from 'react-router-dom';
 
 const AdminDash: React.FC = () => {
   // Active tab — controls what content is shown
@@ -85,6 +86,18 @@ const AdminDash: React.FC = () => {
     setEditIndex(undefined); // Clear edit index (new entry)
     setShowModal(true); // Open modal
   };
+
+  const Navigate = useNavigate();
+
+  useEffect(() => {
+    // Reset to bookings tab when component mounts
+    setActiveTab('bookings');
+    // check if user is admin
+    const userType = localStorage.getItem('userType');
+    if (userType !== 'admin') {
+      Navigate('/');
+    }
+  }, []);
 
   return (
     <div className="bg-light min-vh-100">

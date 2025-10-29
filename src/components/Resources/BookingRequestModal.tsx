@@ -9,11 +9,11 @@ import { useState, useEffect } from 'react';
 import { Modal, Button, Form } from 'react-bootstrap';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
-import { useBookings} from '../../context/useBookings.ts';
+import { useBookings } from '../../context/useBookings.ts';
 import { useResources } from "../../context/useResources";
 import type { Booking } from '../../context/BookingTypes.ts';
 import { v4 as uuidv4 } from 'uuid';
-import {USERNAME_KEY} from '../../context/storageKeys.ts';
+import { USERNAME_KEY } from '../../context/storageKeys.ts';
 
 // Props expected from the parent component
 interface BookingRequestModalProps {
@@ -26,9 +26,10 @@ interface BookingRequestModalProps {
     tags: string[];
     imageUrl: string;
   };
+  initialBooking?: Booking | null; // optional — when provided, modal will EDIT instead of creating a fresh booking
 }
 
-function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProps) {
+function BookingRequestModal({ show, onHide, resource, initialBooking = null }: BookingRequestModalProps) {
 
   // Access global bookings/resources state and setter
   const { bookings, setBookings } = useBookings();
@@ -53,50 +54,7 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
     setSelectedSlot(slot);
   }
 
-  // Handle booking submission
-  const handleSubmit = () => {
-    if (!selectedDate || !selectedSlot) {
-      alert('Please select a date and time slot.');
-      return;
-    }
-
-    const newBooking: Booking = {
-      id: uuidv4(),
-      username: localStorage.getItem(USERNAME_KEY) || 'Guest',
-      resourceTitle: resource.title,
-      resourceLocation: resource.location,
-      date: selectedDate.toISOString().split('T')[0],
-      time: selectedSlot,
-      purpose,
-      status: 'pending',
-      bookedAt: new Date().toISOString(),
-    };
-
-    // Update global bookings state
-    setBookings(prev => [...prev, newBooking]);
-
-    // Mark the specific time slot of a resource as booked (pending)
-    setResources(prev =>
-      prev.map(r =>
-        r.title === resource.title
-          ? {
-            ...r,
-            bookedSlots: [
-              ...(r.bookedSlots || []),
-              {
-                date: selectedDate.toISOString().split('T')[0],
-                time: selectedSlot,
-                status: 'pending',
-              },
-            ],
-          }
-          : r
-      )
-    );
-    onHide();
-  };
-
-  // Check if a time slot is already booked for the selected date
+  // Check if a time slot is already booked for the selected date (approved bookings block)
   const isSlotUnavailable = (slot: string) => {
     if (!selectedDate) return false;
     const dateStr = selectedDate.toISOString().split('T')[0];
@@ -107,16 +65,103 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
 
   useEffect(() => {
     if (show) {
-      // Reset form when modal is shown
-      setSelectedDate(null);
-      setSelectedSlot('');
-      setPurpose('');
+      // If editing, prefill form
+      if (initialBooking) {
+        setSelectedDate(new Date(initialBooking.date + 'T00:00:00'));
+        setSelectedSlot(initialBooking.time || null);
+        setPurpose(initialBooking.purpose || '');
+      } else {
+        setSelectedDate(null);
+        setSelectedSlot(null);
+        setPurpose('');
+      }
     }
-  }, [show]);
+  }, [show, initialBooking]);
+
+  const handleSubmit = () => {
+    if (!selectedDate || !selectedSlot) {
+      alert('Please select a date and time slot.');
+      return;
+    }
+
+    const newBooking: Booking = {
+      id: initialBooking ? initialBooking.id : uuidv4(),
+      username: initialBooking?.username || localStorage.getItem(USERNAME_KEY) || 'Guest',
+      resourceTitle: resource.title,
+      resourceLocation: resource.location,
+      date: selectedDate.toISOString().split('T')[0],
+      time: selectedSlot,
+      purpose,
+      status: initialBooking?.status || 'pending',
+      bookedAt: initialBooking?.bookedAt || new Date().toISOString(),
+    };
+
+    if (initialBooking) {
+      // Replace existing booking in bookings state
+      setBookings(prev => prev.map(b => (b.id === initialBooking.id ? newBooking : b)));
+
+      // Update resources: remove the old booked slot from the original resource, add new slot to the selected resource
+      setResources(prev =>
+        prev.map(r => {
+          // remove slot from original resource (if it exists)
+          if (r.title === initialBooking.resourceTitle) {
+            const filteredSlots = (r.bookedSlots || []).filter(
+              (s: any) => !(s.date === initialBooking.date && s.time === initialBooking.time)
+            );
+            return { ...r, bookedSlots: filteredSlots };
+          }
+          return r;
+        })
+      );
+
+      // now add the new slot to the (possibly same or different) resource
+      setResources(prev =>
+        prev.map(r =>
+          r.title === resource.title
+            ? {
+              ...r,
+              bookedSlots: [
+                ...(r.bookedSlots || []),
+                {
+                  date: newBooking.date,
+                  time: newBooking.time,
+                  status: newBooking.status,
+                },
+              ],
+            }
+            : r
+        )
+      );
+    } else {
+      // Create new booking path (same as before)
+      setBookings(prev => [...prev, newBooking]);
+
+      // Mark the specific time slot of a resource as booked (pending)
+      setResources(prev =>
+        prev.map(r =>
+          r.title === resource.title
+            ? {
+              ...r,
+              bookedSlots: [
+                ...(r.bookedSlots || []),
+                {
+                  date: newBooking.date,
+                  time: newBooking.time,
+                  status: newBooking.status,
+                },
+              ],
+            }
+            : r
+        )
+      );
+    }
+
+    onHide();
+  };
 
   const handleClose = () => {
     setSelectedDate(null);
-    setSelectedSlot('');
+    setSelectedSlot(null);
     setPurpose('');
     onHide();
   }
@@ -124,7 +169,7 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
   return (
     <Modal show={show} onHide={handleClose} centered size="lg">
       <Modal.Header closeButton>
-        <Modal.Title>Request Booking for {resource.title}</Modal.Title>
+        <Modal.Title>{initialBooking ? 'Modify Booking' : `Request Booking for ${resource.title}`}</Modal.Title>
       </Modal.Header>
 
       <Modal.Body>
@@ -138,12 +183,12 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
 
         <div className="mb-3 centered">
           <Calendar className="ms-auto me-auto"
-                    onChange={(value) => {
-                      if (value instanceof Date) {
-                        setSelectedDate(value);
-                      }
-                    }}
-                    value={selectedDate}
+            onChange={(value) => {
+              if (value instanceof Date) {
+                setSelectedDate(value);
+              }
+            }}
+            value={selectedDate}
           />
         </div>
 
@@ -174,14 +219,14 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
       </Modal.Body>
 
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide}>
+        <Button variant="secondary" onClick={handleClose}>
           Cancel
         </Button>
         <Button
           variant="primary"
           onClick={handleSubmit}
           disabled={!selectedDate || !selectedSlot || !purpose.trim()}>
-          Submit Booking Request
+          {initialBooking ? 'Save Changes' : 'Submit Booking Request'}
         </Button>
       </Modal.Footer>
     </Modal>
