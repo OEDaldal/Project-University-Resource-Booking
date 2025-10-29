@@ -29,7 +29,6 @@ Lightweight React + TypeScript web app for booking university resources (rooms, 
 
 1. Install dependencies
 ```bash
-# filepath: c:\Users\user\Desktop\Code\WebApp\SOEN-287-Project---University-Resource-Booking\README.md
 npm install
 ```
 
