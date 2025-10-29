@@ -26,6 +26,12 @@ import StatsSection from '../components/Admin/StatsSection';
 import { useNavigate } from 'react-router-dom';
 
 const AdminDash: React.FC = () => {
+
+  // Set page title on component mount
+  useEffect(() => {
+    document.title = 'Admin Dashboard | CampusBook';
+  }, []);
+
   // Active tab — controls what content is shown
   const [activeTab, setActiveTab] = useState<'bookings' | 'resources' | 'reports'>('bookings');
 
@@ -122,7 +128,7 @@ const AdminDash: React.FC = () => {
           />
         </div>
 
-        {/* BOOKINGS TAB */}
+        {/* MANAGE BOOKINGS TAB */}
         {activeTab === 'bookings' && (
           <>
             {/* Pending booking requests table */}
@@ -226,7 +232,7 @@ const AdminDash: React.FC = () => {
           </>
         )}
 
-        {/* RESOURCES TAB */}
+        {/* MANAGE RESOURCES TAB */}
         {activeTab === 'resources' && (
           <div className="card shadow-sm">
             <div className="card-body">

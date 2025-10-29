@@ -4,6 +4,14 @@
  */
 import React from 'react';
 
+// Describes dates and times when a resource is unavailable
+export interface Unavailability {
+  date: string;
+  startTime?: string;
+  endTime?: string;
+  reason?: string;
+}
+
 // Describes a single resource entity
 export interface Resource {
   title: string;
@@ -15,6 +23,7 @@ export interface Resource {
   isAvailable: boolean;
   description: string;
   bookedSlots: { date: string; time: string; status: string }[];
+  unavailableDates?: Unavailability[];
 }
 
 // Defines the shape of the global resource context
