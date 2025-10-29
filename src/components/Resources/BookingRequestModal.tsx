@@ -126,39 +126,33 @@ function BookingRequestModal({ show, onHide, resource, initialBooking = null }: 
       // Single atomic update to resources: remove old slot from original resource and add new slot to the selected resource
       setResources(prev =>
         prev.map(r => {
-          // start with current bookedSlots or empty array
-          const current = [...(r.bookedSlots || [])];
+          let bookedSlots = [...(r.bookedSlots || [])];
 
-          // if this is the original resource where the booking was, remove the old slot
+          // Remove the old slot if this is the original resource
           if (r.title === initialBooking.resourceTitle) {
-            const filtered = current.filter(
+            bookedSlots = bookedSlots.filter(
               (s: any) => !(s.date === initialBooking.date && s.time === initialBooking.time)
             );
-            // if the resource is also the target resource, we'll add new slot below
-            return { ...r, bookedSlots: filtered };
           }
 
-          return r;
-        }).map(r => {
-          // now add new slot to the target resource (avoid duplicates)
+          // Add the new slot if this is the target resource (avoid duplicates)
           if (r.title === resource.title) {
-            const exists = (r.bookedSlots || []).some(
+            const exists = bookedSlots.some(
               (s: any) => s.date === newBooking.date && s.time === newBooking.time
             );
-            if (exists) return r;
-            return {
-              ...r,
-              bookedSlots: [
-                ...(r.bookedSlots || []),
+            if (!exists) {
+              bookedSlots = [
+                ...bookedSlots,
                 {
                   date: newBooking.date,
                   time: newBooking.time,
                   status: newBooking.status,
                 },
-              ],
-            };
+              ];
+            }
           }
-          return r;
+
+          return { ...r, bookedSlots };
         })
       );
     } else {
