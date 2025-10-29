@@ -14,7 +14,7 @@ import ResourceSection from '../components/Resources/ResourceSection.tsx';
 import { useResources } from '../context/useResources.ts';
 import Header from '../components/Layout/Header.tsx';
 import { useBookings } from '../context/useBookings.ts';
-
+import BookingRequestModal from '../components/Resources/BookingRequestModal.tsx';
 
 export default function UserDash() {
 
@@ -24,12 +24,60 @@ export default function UserDash() {
   }, []);
 
   const [activeTab, setActiveTab] = useState<'resources' | 'bookings'>('resources');
-  const { resources } = useResources();
-  const { bookings } = useBookings();
+  // get setters so we can update context state when cancelling
+  const { resources, setResources } = useResources();
+  const { bookings, setBookings } = useBookings();
 
   const myBookings = bookings.filter(b => b.status === 'approved' || b.status === 'pending');
 
+  // modal/edit state
+  const [showModal, setShowModal] = useState(false);
+  const [editingBooking, setEditingBooking] = useState<any | null>(null);
+  const [editingResource, setEditingResource] = useState<any | null>(null);
 
+  // delete / cancel a booking via context
+  const handleCancel = (booking: any) => {
+    if (!booking?.id) return;
+    // confirm with user
+    if (!window.confirm('Cancel this booking? This action cannot be undone.')) return;
+
+    // remove booking from bookings context
+    setBookings(prev => prev.filter(b => b.id !== booking.id));
+
+    // remove the booked slot from the corresponding resource's bookedSlots
+    setResources(prev =>
+      prev.map(r =>
+        r.title === booking.resourceTitle
+          ? {
+            ...r,
+            bookedSlots: (r.bookedSlots || []).filter(
+              (s: any) => !(s.date === booking.date && s.time === booking.time)
+            ),
+          }
+          : r
+      )
+    );
+  };
+
+  const handleModify = (booking: any) => {
+    // find the resource object for the booking so modal can reuse existing component
+    const res = resources.find(r => r.title === booking.resourceTitle) || {
+      title: booking.resourceTitle,
+      location: booking.resourceLocation || '',
+      capacity: 0,
+      tags: [],
+      imageUrl: '',
+    };
+    setEditingResource(res);
+    setEditingBooking(booking);
+    setShowModal(true);
+  };
+
+  const handleModalHide = () => {
+    setShowModal(false);
+    setEditingBooking(null);
+    setEditingResource(null);
+  };
 
   return (
     <div>
@@ -58,13 +106,35 @@ export default function UserDash() {
         <div hidden={activeTab !== 'bookings'} className="mb-3 px-5">
           <div className="p-5 bg-white rounded shadow-sm">
             <h5 className="mb-3">My Bookings</h5>
-            {bookings.length > 0 ? (
+            {myBookings.length > 0 ? (
               <ul className="list-group">
                 {myBookings.map((b, i) => (
-                  <li key={i} className="list-group-item">
-                    <strong>{b.resourceTitle}</strong> — {b.resourceLocation}
-                    <br />
-                    <small className="text-muted">Booked on: {b.bookedAt}</small>
+                  <li key={b.id ?? i} className="list-group-item d-flex align-items-start justify-content-between">
+                    <div>
+                      <strong>{b.resourceTitle}</strong> — {b.resourceLocation}
+                      <br />
+                      <small className="text-muted">Booked on: {b.bookedAt}</small>
+                    </div>
+
+                    {/* action buttons aligned to the right inside the list item */}
+                    <div className="ms-3 mt-2 d-flex gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-secondary"
+                        aria-label={`Modify booking ${i}`}
+                        onClick={() => handleModify(b)}
+                      >
+                        Modify
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-danger"
+                        aria-label={`Cancel booking ${i}`}
+                        onClick={() => handleCancel(b)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -74,6 +144,16 @@ export default function UserDash() {
           </div>
         </div>
       </div>
+
+      {/* reuse existing BookingRequestModal for modify flow */}
+      {showModal && editingResource && (
+        <BookingRequestModal
+          show={showModal}
+          onHide={handleModalHide}
+          resource={editingResource}
+          initialBooking={editingBooking}
+        />
+      )}
     </div>
   );
 }
