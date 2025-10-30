@@ -14,8 +14,6 @@ import { useResources } from "../../context/useResources";
 import type { Booking } from '../../context/BookingTypes.ts';
 import { v4 as uuidv4 } from 'uuid';
 import { USERNAME_KEY } from '../../context/storageKeys.ts';
-import {USERNAME_KEY} from '../../context/storageKeys.ts';
-import type { Resource } from '../../context/ResourceTypes.ts';
 
 // Props expected from the parent component
 interface BookingRequestModalProps {
@@ -32,19 +30,10 @@ interface BookingRequestModalProps {
 }
 
 function BookingRequestModal({ show, onHide, resource, initialBooking = null }: BookingRequestModalProps) {
-  resource: Resource;
-}
-
-const timeSlots = [
-  '08:00 - 09:30', '09:30 - 11:00', '11:00 - 12:30', '12:30 - 14:00',
-  '14:00 - 15:30', '15:30 - 17:00', '17:00 - 18:30'
-];
-
-function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProps) {
 
   // Access global bookings/resources state and setter
   const { bookings, setBookings } = useBookings();
-  const { resources, setResources } = useResources();
+  const { setResources } = useResources();
 
   // Selected date from calendar
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -55,35 +44,10 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
   // Purpose of the booking
   const [purpose, setPurpose] = useState('');
 
-  // Find the current resource from global state
-  const currentResource = resources.find(r => r.title === resource.title);
-
-  // Check if a date is unavailable for booking
-  const isUnavailableDate = (date: Date) => {
-    const dateStr = date.toISOString().split('T')[0];
-    return currentResource?.unavailableDates?.some(
-      u =>
-        u.date === dateStr &&
-        (!u.startTime || !u.endTime) // only block full-day if no specific times
-    );
-  };
-
-  // Check if a specific time on a date is unavailable
-  const isUnavailableTime = (date: string, slot: string) => {
-    const { start, end } = parseSlotRange(slot);
-    const slotStart = new Date(`${date}T${start}:00`);
-    const slotEnd = new Date(`${date}T${end}:00`);
-
-    return currentResource?.unavailableDates?.some((u) => {
-      if (u.date !== date) return false;
-
-      const unStart = new Date(`${u.date}T${u.startTime}:00`);
-      const unEnd = new Date(`${u.date}T${u.endTime}:00`);
-
-      // Overlap check
-      return slotStart < unEnd && slotEnd > unStart;
-    });
-  };
+  const timeSlots = [
+    '08:00 - 09:30', '09:30 - 11:00', '11:00 - 12:30', '12:30 - 14:00',
+    '14:00 - 15:30', '15:30 - 17:00', '17:00 - 18:30'
+  ];
 
   // Handle time slot selection
   const handleSlotClick = (slot: string) => {
@@ -213,29 +177,6 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
             : r
         )
       );
-  // Helper function to parse a time slot string into start and end times
-  const parseSlotRange = (slot: string) => {
-    const [start, end] = slot.split(' - ');
-    return {start, end };
-  }
-
-  // Check if a time slot is already booked for the selected date otr unavailable
-  const isSlotUnavailable = (slot: string) => {
-    if (!selectedDate) return false;
-    const dateStr = selectedDate.toISOString().split("T")[0];
-    return (
-      bookings.some(
-        (b) => b.resourceTitle === resource.title && b.date === dateStr && b.time === slot && b.status === "approved") ||
-      isUnavailableTime(dateStr, slot)
-    );
-  };
-
-  useEffect(() => {
-    if (show) {
-      // Reset form when modal is shown
-      setSelectedDate(null);
-      setSelectedSlot(null);
-      setPurpose('');
     }
 
     onHide();
@@ -258,7 +199,7 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
         <div className='text-center mb-3'>
           <img src={resource.imageUrl} alt={resource.title} className="img-fluid rounded" style={{ width: '100%', borderRadius: '8px', maxHeight: '200px', objectFit: 'cover' }} />
           <p className="mt-2">
-            Location: {resource.location} <br/>
+            Location: {resource.location}
             Capacity: {resource.capacity}
           </p>
         </div>
@@ -271,13 +212,6 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
               }
             }}
             value={selectedDate}
-                    onChange={(value) => {
-                      if (value instanceof Date) {
-                        setSelectedDate(value);
-                      }
-                    }}
-                    value={selectedDate}
-                    tileDisabled={({ date }) => !!isUnavailableDate(date)}
           />
         </div>
 
@@ -305,25 +239,6 @@ function BookingRequestModal({ show, onHide, resource }: BookingRequestModalProp
             onChange={(e) => setPurpose(e.target.value)}
           />
         </Form.Group>
-
-        {resource.unavailableDates && resource.unavailableDates.length > 0 && (
-          <div className="mt-3">
-            <h6>⚠️ Unavailable Times</h6>
-            <ul className="list-group small">
-              {resource.unavailableDates.map((u, i) => (
-                <li key={i} className="list-group-item py-1 d-flex justify-content-between align-items-center">
-          <span>
-            <strong>{u.date}</strong> — {u.startTime && u.endTime
-            ? `${u.startTime} to ${u.endTime}`
-            : "All day"}
-          </span>
-                  <span>{u.reason || "Unavailable"}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
       </Modal.Body>
 
       <Modal.Footer>
