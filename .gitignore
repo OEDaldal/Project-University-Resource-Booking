@@ -1,0 +1,30 @@
+# Global ignores for the repository
+.DS_Store
+*.log
+*.zip
+cookies.txt
+
+# Prevent accidental commits of root npm installs
+/node_modules/
+/package.json
+/package-lock.json
+
+# Ignore OS / editor junk
+.vscode/
+.idea/
+
+# Ignore SQLite / DB files generated anywhere
+*.sqlite
+*.sqlite3
+*.db
+
+# Ignore build artifacts from any subproject
+dist/
+coverage/
+
+# Local root-only files to ignore
+/cookies.txt
+/package-lock
+/package-lock.json
+/package.json
+/project.zip
