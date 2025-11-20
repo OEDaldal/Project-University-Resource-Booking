@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { CreateAccount } from '../utils/users.ts';
 import { USERS_KEY } from '../context/storageKeys';
 
 // New field `resetCampusbookUsers` so TS won’t complain about typing
@@ -26,7 +25,6 @@ window.resetCampusbookUsers = () => {
 
 // Update: Added first and Last requirement name for signup
 export default function SignUp() {
-
   // Set page title on component mount
   useEffect(() => {
     document.title = 'Register | CampusBook';
@@ -42,40 +40,77 @@ export default function SignUp() {
   const [errorMessage, setErrorMessage] = useState('');
   const navigate = useNavigate();
 
-  // function handleSubmit takes in e which is the event object
-  // the e is only used to prevent the default behavior of the form submission
-  // the usernname and password are taken from the state variables declared above
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); // Prevents page reload on submit
+    setErrorMessage('');
 
     console.log(`Creating account for ${username} (${email}) as ${userType}`);
 
-    // Call CreateAccount function — returns a result object with .ok and .reason
-    const res = await CreateAccount(
-      firstName,
-      lastName,
-      username,
-      email,
-      password,
-      confirmPassword,
-      userType
-    );
+    // Basic client-side checks before calling the backend
+    if (
+      !firstName ||
+      !lastName ||
+      !username ||
+      !email ||
+      !password ||
+      !confirmPassword ||
+      !userType
+    ) {
+      setErrorMessage('Please fill in all fields and select a role');
+      return;
+    }
 
-    // Handle different error responses based on `reason`
-    if (!res.ok && res.reason === 'exists') {
-      setErrorMessage('User already exists');
-    } else if (!res.ok && res.reason === 'passMismatch') {
+    if (password !== confirmPassword) {
       setErrorMessage('Passwords do not match');
-    } else if (!res.ok && res.reason === 'invalidEmail') {
-      setErrorMessage('Please enter a valid email address');
-    } else if (!res.ok && res.reason === 'emptyFields') {
-      setErrorMessage('Please fill in all fields');
-    } else if (!res.ok && res.reason === 'invalidRole') {
-      setErrorMessage('Please select a valid role');
-    } else if (res.ok) {
+      return;
+    }
+
+    try {
+      // BACKEND CHANGE:
+      // Instead of using CreateAccount (localStorage + users.json),
+      // we send the signup data to /api/auth/signup on the backend.
+      const response = await fetch('http://localhost:3000/api/auth/signup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include', // store auth cookie, even though we'll redirect to login after
+        body: JSON.stringify({
+          firstName,
+          lastName,
+          username,
+          email,
+          password,
+          role: userType, // "student" | "faculty" | "admin"
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        // Map backend error codes to messages
+        switch (data.error) {
+          case 'user_exists':
+            setErrorMessage('User with this username or email already exists');
+            break;
+          case 'invalid_role':
+            setErrorMessage('Please select a valid role');
+            break;
+          case 'missing_fields':
+            setErrorMessage('Please fill in all fields');
+            break;
+          default:
+            setErrorMessage('Failed to create account. Please try again.');
+        }
+        return;
+      }
+
       // Account successfully created — redirect user to Login page
-      console.log('Navigating to login page');
+      console.log('Account created successfully, navigating to login page');
       navigate('/login');
+    } catch (err) {
+      console.error('Signup error:', err);
+      setErrorMessage('Network error. Please try again later.');
     }
   };
 
@@ -112,7 +147,7 @@ export default function SignUp() {
                 <input
                   type="text"
                   className="form-control border-0 border-bottom"
-                  id="lastName"
+                  id="firstName"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="Enter your first name"

@@ -1,10 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { verifyCredentials } from '../utils/users.ts';
 import { IS_LOGGED_IN_KEY, USERNAME_KEY, USER_TYPE_KEY } from '../context/storageKeys';
 
 export default function Login() {
-
   // Set page title on component mount
   useEffect(() => {
     document.title = 'Login | CampusBook';
@@ -22,45 +20,74 @@ export default function Login() {
   // e is used to prevent default behavior of the form submission
   // username, password, and type are taken from the state variables declared above
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault(); // Prevents the form from refreshing the page (default browser behavior)
+    e.preventDefault(); // Prevent the form from refreshing the page
 
-    // Calls the verifyCredentials function to check username/password/role validity
-    const res = await verifyCredentials(username, password, userType);
-    const isAuthenticated = res.ok; // Boolean flag from the result object
+    setErrorMessage('');
 
-    // If authentication fails — handle different failure reasons
-    if (!isAuthenticated) {
-      switch (res.reason) {
-        case 'no_user':
-          setErrorMessage('User not found');
-          break;
-        case 'bad_pass':
-          setErrorMessage('Incorrect password');
-          break;
-        case 'bad_role':
-          setErrorMessage('Incorrect role selected');
-          break;
-        default:
-          setErrorMessage('Authentication failed');
-      }
-      return; // Stop execution — don’t continue to login success part
+    // Basic client-side validation before hitting the backend
+    if (!username || !password || !userType) {
+      setErrorMessage('Please fill in all fields and select your role');
+      return;
     }
 
-    // Change: if(!isAuthenticated) check removed.
-    // isAuthenticated will always be true at this point as would have returned in the previous block if it wasnt
+    try {
+      // BACKEND CHANGE:
+      // Instead of calling verifyCredentials (localStorage-based),
+      // we now call the real backend /api/auth/login endpoint.
+      const response = await fetch('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        // credentials: 'include' ensures the JWT cookie from the server
+        // is stored in the browser and sent on future requests.
+        credentials: 'include',
+        body: JSON.stringify({
+          username,
+          password,
+          role: userType, // "student" | "faculty" | "admin"
+        }),
+      });
 
-    // If login is successful, store session info in localStorage
-    // This is a simplified way of remembering who is logged in
-    localStorage.setItem(IS_LOGGED_IN_KEY, 'true');
-    localStorage.setItem(USERNAME_KEY, username);
-    localStorage.setItem(USER_TYPE_KEY, userType);
+      const data = await response.json().catch(() => ({}));
 
-    // Change: Added navigation to relative Dash depending on user typre
-    if (userType === 'admin') {
-      navigate('/adminDash'); // Go to admin dashboard
-    } else {
-      // For student or faculty
-      navigate('/userDashboard', { state: { username } }); // Pass username through route state
+      if (!response.ok) {
+        // Map backend error codes to user-friendly messages
+        switch (data.error) {
+          case 'missing_fields':
+            setErrorMessage('Please fill in all fields');
+            break;
+          case 'invalid_credentials':
+            setErrorMessage('Incorrect username or password');
+            break;
+          case 'role_mismatch':
+            setErrorMessage('Incorrect role selected for this account');
+            break;
+          default:
+            setErrorMessage('Login failed. Please try again.');
+        }
+        return;
+      }
+
+      // If we reach here, login was successful and the backend
+      // has set the auth cookie (campusbook_token).
+      const user = data.user;
+
+      // We still store basic session info in localStorage so the rest of the
+      // existing frontend can keep working as before.
+      localStorage.setItem(IS_LOGGED_IN_KEY, 'true');
+      localStorage.setItem(USERNAME_KEY, user.username);
+      localStorage.setItem(USER_TYPE_KEY, user.role);
+
+      // Navigate based on role, same as before.
+      if (user.role === 'admin') {
+        navigate('/adminDash');
+      } else {
+        navigate('/userDashboard', { state: { username: user.username } });
+      }
+    } catch (err) {
+      console.error('Login error:', err);
+      setErrorMessage('Network error. Please try again later.');
     }
   };
 

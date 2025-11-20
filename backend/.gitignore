@@ -1,3 +1,26 @@
+# Node
 node_modules/
-campusbook.db
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment
 .env
+.env.local
+
+# Database
+campusbook.db
+*.sqlite
+*.sqlite3
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+
+# Build / coverage
+dist/
+coverage/
+
+# Logs
+*.log

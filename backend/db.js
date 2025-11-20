@@ -1,12 +1,24 @@
-const sqlite3 = require('sqlite3').verbose();
-const path = require('path');
+// db.js is responsible for connecting to the SQLite database and creating tables if they don't exist.
 
-const dbPath = path.join(__dirname, 'campusbook.db');
+const sqlite3 = require("sqlite3").verbose();
+const path = require("path");
+
+// Update: Switch to dynamic DB path so the database location can be changed via .env.
+// Avoids hardcoding backend/campusbook.db to make deployment easier.
+const dbFileName = process.env.DB_PATH || "campusbook.db";
+
+// Support both absolute and relative DB paths to improve deployment flexibility.
+// If DB_PATH is an absolute path, use it directly; otherwise join it with __dirname.
+const dbPath = path.isAbsolute(dbFileName)
+  ? dbFileName
+  : path.join(__dirname, dbFileName);
+
+// Create a connection to the SQLite database file.
 const db = new sqlite3.Database(dbPath, (err) => {
   if (err) {
-    console.error('Error opening database:', err.message);
+    console.error("Error opening database:", err.message);
   } else {
-    console.log('Connected to SQLite database');
+    console.log("Connected to SQLite database at:", dbPath);
   }
 });
 
@@ -67,7 +79,7 @@ function initializeDatabase() {
       )
     `);
 
-    console.log('Database tables initialized');
+    console.log("Database tables initialized");
   });
 }
 
