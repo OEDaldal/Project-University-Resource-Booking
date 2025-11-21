@@ -9,6 +9,8 @@ const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const { initializeDatabase } = require("./db");
 const authRoutes = require("./authRoutes"); // new auth routes file
+const resourceRoutes = require("./resourceRoutes"); // new resource routes file
+const bookingRoutes = require("./bookingRoutes"); // new booking routes file
 
 const app = express();
 
@@ -41,6 +43,12 @@ app.get("/", (req, res) => {
 
 // Mount all auth-related routes under /api/auth
 app.use("/api/auth", authRoutes);
+
+// Mount all resource-related routes under /api/resources
+app.use("/api/resources", resourceRoutes);
+
+// Mount all booking-related routes under /api/bookings
+app.use("/api/bookings", bookingRoutes);
 
 // Basic global error handler.
 app.use((err, req, res, next) => {
