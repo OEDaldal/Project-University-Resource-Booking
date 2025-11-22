@@ -32,6 +32,8 @@ function ResourceCard({
   const isAdminView = userType?.toLowerCase() === 'admin';
 
   const [showBookingModal, setShowBookingModal] = useState(false);
+  const normalizedTags = Array.isArray(resource.tags) ? resource.tags : [];
+  console.log("Tags Received:", resource.tags);
 
   return (
     <div className="resource-card card shadow-sm border-0 h-100">
@@ -63,7 +65,7 @@ function ResourceCard({
         <p className="bi-people small mb-3 ms-2"> Capacity: {resource.capacity}</p>
 
         {/* Tags displayed  */}
-        <TagList tags={resource.tags} />
+        <TagList tags={normalizedTags} />
 
         {/* Spacer pushes action buttons to the bottom of the card */}
         <div className="mt-auto">
