@@ -24,7 +24,24 @@ router.get("/", (req, res) => {
     }
 
     console.log("[SUCCESS] Resources returned: ", rows.length);
-    return res.json({resources: rows});
+
+    const normalized = rows.map(r => ({
+      id: r.id,
+      title: r.title,
+      category: r.category,
+      description: r.description,
+      location: r.location,
+      capacity: r.capacity,
+      imageUrl: r.image_url,
+      isAvailable: !!r.is_available,
+      tags: typeof r.tags === "string"
+        ? JSON.parse(r.tags.replace(/\\"/g, '"'))
+        : Array.isArray(r.tags)
+          ? r.tags
+          : []
+    }));
+
+    return res.json({resources: normalized});
   });
 });
 
@@ -235,3 +252,5 @@ router.delete("/:id/unavailability/:unavailId", (req, res) => {
     return res.json({ message: "Unavailability removed", removed: this.changes });
   });
 });
+
+module.exports = router;

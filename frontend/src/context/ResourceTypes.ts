@@ -16,7 +16,7 @@ export interface Unavailability {
 export interface Resource {
   title: string;
   category: string;
-  tags: string[];
+  tags: string | string[];
   capacity: number;
   imageUrl: string;
   location: string;
@@ -32,4 +32,7 @@ export interface ResourceContextType {
   resources: Resource[];
   // Function to update the array
   setResources: React.Dispatch<React.SetStateAction<Resource[]>>;
+
+  loading: boolean;
+  error: string | null;
 }
