@@ -3,7 +3,7 @@
 const express = require("express");
 const bcrypt = require("bcrypt"); // Library to hash/compare passwords
 const jwt = require("jsonwebtoken"); // Library to create/verify JWT tokens - JSON Web Token represents user id between front and back end
-const { db } = require("./db"); // SQLite DB connection
+const { db } = require("../db"); // SQLite DB connection
 
 const router = express.Router();
 

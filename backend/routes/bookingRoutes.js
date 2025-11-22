@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
-const { db } = require("./db");
-const { requireAuth, requireAdmin } = require("./middleware/auth");
+const { db } = require("../db");
+const { requireAuth, requireAdmin } = require("../middleware/auth");
 
 // GET /api/bookings - List bookings (user sees own, admin sees all)
 router.get("/", requireAuth, (req, res) => {

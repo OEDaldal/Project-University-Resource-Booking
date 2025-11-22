@@ -5,7 +5,7 @@
 
 const express = require("express");
 const router = express.Router();
-const { db } = require("./db"); // SQLite DB connection
+const { db } = require("../db"); // SQLite DB connection
 
 // GET /api/resources to fetch all resources
 router.get("/", (req, res) => {
