@@ -237,7 +237,7 @@ router.post("/:id/unavailability", (req, res) => {
 router.delete("/:id/unavailability/:unavailId", (req, res) => {
   console.log("[DELETE /api/resources/:id/unavailability/:unavailId] Delete unavailability period");
 
-  const unavailId = req.params.unavailID;
+  const unavailId = req.params.unavailId;
   const query = `DELETE FROM unavailability WHERE id = ?`;
 
   console.log("[SQL]", query);
