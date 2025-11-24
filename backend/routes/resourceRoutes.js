@@ -33,7 +33,12 @@ router.get("/", (req, res) => {
       description: r.description,
       location: r.location,
       capacity: r.capacity,
-      imageUrl: r.image_url,
+
+      // Finding the right server for images
+      imageUrl: r.image_url?.startsWith("http")
+      ? r.image_url
+      : `http://localhost:3000${r.image_url}`,
+
       isAvailable: !!r.is_available,
       tags:
         typeof r.tags === "string"
