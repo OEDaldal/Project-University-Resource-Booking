@@ -90,8 +90,26 @@ const AdminDash: React.FC = () => {
   };
 
   // Delete a resource by its index
-  const handleDeleteResource = (index: number) => {
-    setResources((prev) => prev.filter((_, i) => i !== index));
+  const handleDeleteResource = async (index: number) => {
+    const resourceToDelete = resources[index];
+    if (!resourceToDelete) return;
+
+    // Confirm deletion with the admin
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete the resource "${resourceToDelete.title}"? This action cannot be undone.`
+    );
+    if (!confirmDelete) return;
+
+    try {
+      // Call backend to delete resource
+      await api.deleteResource(resourceToDelete.id);
+
+      // On success, update local state to remove resource
+      setResources((prev) => prev.filter((r) => r.id !== resourceToDelete.id));
+    } catch (err) {
+      console.error('[AdminDash] Failed to delete resource:', err);
+      alert('Failed to delete resource. Please try again.');
+    }
   };
 
   // Open edit modal for an existing resource
