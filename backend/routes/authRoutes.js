@@ -32,6 +32,20 @@ function sendAuthCookie(res, token) {
   });
 }
 
+/**
+ * Helper: read & verify JWT from cookie, return payload or null.
+ */
+function decodeTokenFromRequest(req) {
+  const token = req.cookies[TOKEN_COOKIE_NAME];
+  if (!token) return null;
+
+  try {
+    return jwt.verify(token, JWT_SECRET);
+  } catch (e) {
+    return null;
+  }
+}
+
 // POST /api/auth/signup
 // Creates a new user, stores hashed password, returns user + sets auth cookie.
 router.post("/signup", (req, res) => {
@@ -52,7 +66,8 @@ router.post("/signup", (req, res) => {
   }
 
   // Validate allowed roles to avoid arbitrary values in DB.
-  if (!["student", "faculty", "admin"].includes(role)) {
+  // Update: Admin excluded as signup as admin shouldnt be allowed
+  if (!["student", "faculty"].includes(role)) {
     return res.status(400).json({ error: "invalid_role" });
   }
 
@@ -232,6 +247,188 @@ router.get("/me", (req, res) => {
       }
     );
   });
+});
+
+/**
+ * PATCH /api/auth/me
+ * Update the current user's profile (username, email, firstName, lastName).
+ */
+router.patch("/me", (req, res) => {
+  const payload = decodeTokenFromRequest(req);
+  if (!payload) {
+    return res.status(401).json({ error: "unauthorized" });
+  }
+
+  const userId = payload.id;
+  const { username, email, firstName, lastName } = req.body || {};
+
+  // Fetch current user to compare & build updated values
+  db.get("SELECT * FROM users WHERE id = ?", [userId], (err, user) => {
+    if (err) {
+      console.error("DB error (patch me lookup):", err);
+      return res.status(500).json({ error: "db_error" });
+    }
+
+    if (!user) {
+      return res.status(404).json({ error: "user_not_found" });
+    }
+
+    const currentUsername = user.username;
+    const currentEmail = user.email || null;
+    const currentFirst = user.first_name || "";
+    const currentLast = user.last_name || "";
+
+    const nextUsername =
+      typeof username === "string" && username.trim()
+        ? username.trim().toLowerCase()
+        : currentUsername;
+
+    const nextEmail =
+      typeof email === "string" && email.trim() ? email.trim() : currentEmail;
+
+    const nextFirst =
+      typeof firstName === "string" && firstName.trim()
+        ? firstName.trim()
+        : currentFirst;
+
+    const nextLast =
+      typeof lastName === "string" && lastName.trim()
+        ? lastName.trim()
+        : currentLast;
+
+    // Basic validation
+    if (!nextUsername) {
+      return res.status(400).json({ error: "username_required" });
+    }
+    if (nextEmail && !/\S+@\S+\.\S+/.test(nextEmail)) {
+      return res.status(400).json({ error: "invalid_email" });
+    }
+
+    // Check for username conflict if it changed
+    const checkUsername = (cb) => {
+      if (nextUsername === currentUsername) return cb(null);
+      db.get(
+        "SELECT id FROM users WHERE username = ? AND id != ?",
+        [nextUsername, userId],
+        (uErr, existing) => {
+          if (uErr) return cb(uErr);
+          if (existing) return cb(new Error("username_taken"));
+          return cb(null);
+        }
+      );
+    };
+
+    // Check for email conflict if it changed and not null
+    const checkEmail = (cb) => {
+      if (!nextEmail || nextEmail === currentEmail) return cb(null);
+      db.get(
+        "SELECT id FROM users WHERE email = ? AND id != ?",
+        [nextEmail, userId],
+        (eErr, existing) => {
+          if (eErr) return cb(eErr);
+          if (existing) return cb(new Error("email_taken"));
+          return cb(null);
+        }
+      );
+    };
+
+    checkUsername((uErr) => {
+      if (uErr) {
+        if (uErr.message === "username_taken") {
+          return res.status(409).json({ error: "username_taken" });
+        }
+        console.error("DB error (username check):", uErr);
+        return res.status(500).json({ error: "db_error" });
+      }
+
+      checkEmail((eErr) => {
+        if (eErr) {
+          if (eErr.message === "email_taken") {
+            return res.status(409).json({ error: "email_taken" });
+          }
+          console.error("DB error (email check):", eErr);
+          return res.status(500).json({ error: "db_error" });
+        }
+
+        // Perform the update
+        db.run(
+          `
+          UPDATE users
+          SET username = ?, email = ?, first_name = ?, last_name = ?
+          WHERE id = ?
+        `,
+          [nextUsername, nextEmail, nextFirst, nextLast, userId],
+          function (updateErr) {
+            if (updateErr) {
+              console.error("DB error (update me):", updateErr);
+              return res.status(500).json({ error: "db_error" });
+            }
+
+            const safeUser = {
+              id: userId,
+              username: nextUsername,
+              email: nextEmail,
+              firstName: nextFirst,
+              lastName: nextLast,
+              role: user.role,
+            };
+
+            // Refresh JWT cookie with updated username/role
+            const newToken = createToken(safeUser);
+            sendAuthCookie(res, newToken);
+
+            return res.json({ message: "updated", user: safeUser });
+          }
+        );
+      });
+    });
+  });
+});
+
+/**
+ * POST /api/auth/verify-password
+ * Verify the current user's password.
+ */
+router.post("/verify-password", (req, res) => {
+  const payload = decodeTokenFromRequest(req);
+  if (!payload) {
+    return res.status(401).json({ ok: false, error: "unauthorized" });
+  }
+
+  const userId = payload.id;
+  const { password } = req.body || {};
+
+  if (!password) {
+    return res.status(400).json({ ok: false, error: "missing_password" });
+  }
+
+  db.get(
+    "SELECT password_hash FROM users WHERE id = ?",
+    [userId],
+    (err, user) => {
+      if (err) {
+        console.error("DB error (verify-password):", err);
+        return res.status(500).json({ ok: false, error: "db_error" });
+      }
+
+      if (!user) {
+        return res.status(404).json({ ok: false, error: "user_not_found" });
+      }
+
+      bcrypt.compare(password, user.password_hash, (cmpErr, same) => {
+        if (cmpErr) {
+          console.error("Compare error (verify-password):", cmpErr);
+          return res.status(500).json({ ok: false, error: "compare_error" });
+        }
+
+        if (!same) {
+          return res.json({ ok: false });
+        }
+
+        return res.json({ ok: true });
+      });
+    }
+  );
 });
 
 /**

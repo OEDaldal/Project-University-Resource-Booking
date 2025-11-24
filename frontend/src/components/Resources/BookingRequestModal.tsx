@@ -1,8 +1,14 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /*
  *  A pop-up window for users to request a booking for a resource.
  *  Includes a form to collect booking details and buttons to submit or cancel.
  *  Used in the User Dashboard when a user wants to book a resource.
  *  Sends the request to admins for approval.
+ *
+ *  UPDATE:
+ *  - Previously: only updated local React state (setBookings, setResources).
+ *    Nothing was saved in the database, so a page refresh lost all bookings.
+ *  - Now integrates with backend API:
  */
 
 import { useState, useEffect } from 'react';
@@ -10,10 +16,10 @@ import { Modal, Button, Form } from 'react-bootstrap';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import { useBookings } from '../../context/useBookings.ts';
-import { useResources } from "../../context/useResources";
+import { useResources } from '../../context/useResources';
 import type { Booking } from '../../context/BookingTypes.ts';
-import { v4 as uuidv4 } from 'uuid';
 import { USERNAME_KEY } from '../../context/storageKeys.ts';
+import { api } from '../../api'; // UPDATED: use centralized API helper
 
 // Props expected from the parent component
 interface BookingRequestModalProps {
@@ -29,11 +35,15 @@ interface BookingRequestModalProps {
   initialBooking?: Booking | null; // optional — when provided, modal will EDIT instead of creating a fresh booking
 }
 
-function BookingRequestModal({ show, onHide, resource, initialBooking = null }: BookingRequestModalProps) {
-
+function BookingRequestModal({
+  show,
+  onHide,
+  resource,
+  initialBooking = null,
+}: BookingRequestModalProps) {
   // Access global bookings/resources state and setter
   const { bookings, setBookings } = useBookings();
-  const { setResources } = useResources();
+  const { resources, setResources } = useResources(); // UPDATED: also read resources to find resource_id
 
   // Selected date from calendar
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -45,14 +55,19 @@ function BookingRequestModal({ show, onHide, resource, initialBooking = null }: 
   const [purpose, setPurpose] = useState('');
 
   const timeSlots = [
-    '08:00 - 09:30', '09:30 - 11:00', '11:00 - 12:30', '12:30 - 14:00',
-    '14:00 - 15:30', '15:30 - 17:00', '17:00 - 18:30'
+    '08:00 - 09:30',
+    '09:30 - 11:00',
+    '11:00 - 12:30',
+    '12:30 - 14:00',
+    '14:00 - 15:30',
+    '15:30 - 17:00',
+    '17:00 - 18:30',
   ];
 
   // Handle time slot selection
   const handleSlotClick = (slot: string) => {
     setSelectedSlot(slot);
-  }
+  };
 
   // Check if a time slot is already booked for the selected date.
   // Ignore the booking being edited (initialBooking) so the user can keep their own slot.
@@ -87,31 +102,22 @@ function BookingRequestModal({ show, onHide, resource, initialBooking = null }: 
     }
   }, [show, initialBooking]);
 
-  const handleSubmit = () => {
+  // UPDATED: async so we can call the backend before updating local state
+  const handleSubmit = async () => {
     if (!selectedDate || !selectedSlot) {
       alert('Please select a date and time slot.');
       return;
     }
 
-    const newBooking: Booking = {
-      id: initialBooking ? initialBooking.id : uuidv4(),
-      username: initialBooking?.username || localStorage.getItem(USERNAME_KEY) || 'Guest',
-      resourceTitle: resource.title,
-      resourceLocation: resource.location,
-      date: selectedDate.toISOString().split('T')[0],
-      time: selectedSlot,
-      purpose,
-      status: initialBooking?.status || 'pending',
-      bookedAt: initialBooking?.bookedAt || new Date().toISOString(),
-    };
+    const dateStr = selectedDate.toISOString().split('T')[0];
 
     // Prevent double-booking on submit (for new bookings or when changing to a slot already taken by another booking)
     const conflict = bookings.some(
       (b) =>
-        b.resourceTitle === newBooking.resourceTitle &&
-        b.date === newBooking.date &&
-        b.time === newBooking.time &&
-        b.id !== newBooking.id && // allow own booking when editing
+        b.resourceTitle === resource.title &&
+        b.date === dateStr &&
+        b.time === selectedSlot &&
+        b.id !== initialBooking?.id && // allow own booking when editing
         (b.status === 'approved' || b.status === 'pending')
     );
     if (conflict) {
@@ -119,67 +125,130 @@ function BookingRequestModal({ show, onHide, resource, initialBooking = null }: 
       return;
     }
 
-    if (initialBooking) {
-      // Replace existing booking in bookings state
-      setBookings(prev => prev.map(b => (b.id === initialBooking.id ? newBooking : b)));
-
-      // Single atomic update to resources: remove old slot from original resource and add new slot to the selected resource
-      setResources(prev =>
-        prev.map(r => {
-          let bookedSlots = [...(r.bookedSlots || [])];
-
-          // Remove the old slot if this is the original resource
-          if (r.title === initialBooking.resourceTitle) {
-            bookedSlots = bookedSlots.filter(
-              (s: any) => !(s.date === initialBooking.date && s.time === initialBooking.time)
-            );
-          }
-
-          // Add the new slot if this is the target resource (avoid duplicates)
-          if (r.title === resource.title) {
-            const exists = bookedSlots.some(
-              (s: any) => s.date === newBooking.date && s.time === newBooking.time
-            );
-            if (!exists) {
-              bookedSlots = [
-                ...bookedSlots,
-                {
-                  date: newBooking.date,
-                  time: newBooking.time,
-                  status: newBooking.status,
-                },
-              ];
-            }
-          }
-
-          return { ...r, bookedSlots };
-        })
-      );
-    } else {
-      // Create new booking path
-      setBookings(prev => [...prev, newBooking]);
-
-      // Mark the specific time slot of a resource as booked (pending)
-      setResources(prev =>
-        prev.map(r =>
-          r.title === resource.title
-            ? {
-              ...r,
-              bookedSlots: [
-                ...(r.bookedSlots || []),
-                {
-                  date: newBooking.date,
-                  time: newBooking.time,
-                  status: newBooking.status,
-                },
-              ],
-            }
-            : r
-        )
-      );
+    // Find the full resource in context to get its numeric ID for the backend
+    const matchedResource = resources.find(
+      (r) => r.title === resource.title && r.location === resource.location
+    );
+    if (!matchedResource) {
+      console.error('[BookingRequestModal] Resource not found in context for', resource.title);
+      alert('Resource not found. Please refresh the page and try again.');
+      return;
     }
 
-    onHide();
+    const username = initialBooking?.username || localStorage.getItem(USERNAME_KEY) || 'Guest';
+
+    try {
+      if (initialBooking) {
+        // ---------- EDIT EXISTING BOOKING ----------
+        // Backend path: PUT /api/bookings/:id
+        // NOTE: this assumes initialBooking.id corresponds to a DB row (stringified numeric ID)
+        const bookingIdNum = Number(initialBooking.id);
+        if (Number.isNaN(bookingIdNum)) {
+          console.warn(
+            '[BookingRequestModal] initialBooking.id is not numeric; skipping backend update',
+            initialBooking.id
+          );
+        } else {
+          await api.updateBooking(bookingIdNum, {
+            date: dateStr,
+            time: selectedSlot,
+            purpose,
+          });
+        }
+
+        const updatedBooking: Booking = {
+          ...initialBooking,
+          date: dateStr,
+          time: selectedSlot,
+          purpose,
+        };
+
+        // Replace existing booking in bookings state
+        setBookings((prev) => prev.map((b) => (b.id === initialBooking.id ? updatedBooking : b)));
+
+        // Single atomic update to resources: remove old slot from original resource and add new slot to the selected resource
+        setResources((prev) =>
+          prev.map((r) => {
+            let bookedSlots = [...(r.bookedSlots || [])];
+
+            // Remove the old slot if this is the original resource
+            if (r.title === initialBooking.resourceTitle) {
+              bookedSlots = bookedSlots.filter(
+                (s: any) => !(s.date === initialBooking.date && s.time === initialBooking.time)
+              );
+            }
+
+            // Add the new slot if this is the target resource (avoid duplicates)
+            if (r.title === resource.title) {
+              const exists = bookedSlots.some(
+                (s: any) => s.date === updatedBooking.date && s.time === updatedBooking.time
+              );
+              if (!exists) {
+                bookedSlots = [
+                  ...bookedSlots,
+                  {
+                    date: updatedBooking.date,
+                    time: updatedBooking.time,
+                    status: updatedBooking.status,
+                  },
+                ];
+              }
+            }
+
+            return { ...r, bookedSlots };
+          })
+        );
+      } else {
+        // ---------- CREATE NEW BOOKING ----------
+        // Backend path: POST /api/bookings
+        const res = await api.createBooking({
+          resource_id: matchedResource.id, // numeric DB id
+          date: dateStr,
+          time: selectedSlot,
+          purpose,
+        });
+
+        // Build the new booking object for the frontend from the DB response
+        const newBooking: Booking = {
+          id: String(res.id), // store DB id as string for consistency with Booking type
+          username,
+          resourceTitle: resource.title,
+          resourceLocation: resource.location,
+          date: dateStr,
+          time: selectedSlot,
+          purpose,
+          status: 'pending',
+          bookedAt: new Date().toISOString(),
+        };
+
+        // Update global bookings state
+        setBookings((prev) => [...prev, newBooking]);
+
+        // Mark the specific time slot of a resource as booked (pending)
+        setResources((prev) =>
+          prev.map((r) =>
+            r.title === resource.title
+              ? {
+                  ...r,
+                  bookedSlots: [
+                    ...(r.bookedSlots || []),
+                    {
+                      date: newBooking.date,
+                      time: newBooking.time,
+                      status: newBooking.status,
+                    },
+                  ],
+                }
+              : r
+          )
+        );
+      }
+
+      onHide();
+    } catch (err) {
+      console.error('[BookingRequestModal] Failed to save booking via API:', err);
+      alert('Something went wrong while saving your booking. Please try again.');
+    }
   };
 
   const handleClose = () => {
@@ -187,25 +256,34 @@ function BookingRequestModal({ show, onHide, resource, initialBooking = null }: 
     setSelectedSlot(null);
     setPurpose('');
     onHide();
-  }
+  };
 
   return (
     <Modal show={show} onHide={handleClose} centered size="lg">
       <Modal.Header closeButton>
-        <Modal.Title>{initialBooking ? 'Modify Booking' : `Request Booking for ${resource.title}`}</Modal.Title>
+        <Modal.Title>
+          {initialBooking ? 'Modify Booking' : `Request Booking for ${resource.title}`}
+        </Modal.Title>
       </Modal.Header>
 
       <Modal.Body>
-        <div className='text-center mb-3'>
-          <img src={resource.imageUrl} alt={resource.title} className="img-fluid rounded" style={{ width: '100%', borderRadius: '8px', maxHeight: '200px', objectFit: 'cover' }} />
+        <div className="text-center mb-3">
+          <img
+            src={resource.imageUrl}
+            alt={resource.title}
+            className="img-fluid rounded"
+            style={{ width: '100%', borderRadius: '8px', maxHeight: '200px', objectFit: 'cover' }}
+          />
           <p className="mt-2">
             Location: {resource.location}
+            {' • '}
             Capacity: {resource.capacity}
           </p>
         </div>
 
         <div className="mb-3 centered">
-          <Calendar className="ms-auto me-auto"
+          <Calendar
+            className="ms-auto me-auto"
             onChange={(value) => {
               if (value instanceof Date) {
                 setSelectedDate(value);
@@ -222,9 +300,13 @@ function BookingRequestModal({ show, onHide, resource, initialBooking = null }: 
               onClick={() => handleSlotClick(slot)}
               variant={
                 isSlotUnavailable(slot)
-                  ? 'secondary' : selectedSlot === slot ? 'primary' : 'outline-primary'
+                  ? 'secondary'
+                  : selectedSlot === slot
+                  ? 'primary'
+                  : 'outline-primary'
               }
-              disabled={isSlotUnavailable(slot)}>
+              disabled={isSlotUnavailable(slot)}
+            >
               {slot}
             </Button>
           ))}
@@ -248,7 +330,8 @@ function BookingRequestModal({ show, onHide, resource, initialBooking = null }: 
         <Button
           variant="primary"
           onClick={handleSubmit}
-          disabled={!selectedDate || !selectedSlot || !purpose.trim()}>
+          disabled={!selectedDate || !selectedSlot || !purpose.trim()}
+        >
           {initialBooking ? 'Save Changes' : 'Submit Booking Request'}
         </Button>
       </Modal.Footer>

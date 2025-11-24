@@ -2,14 +2,11 @@
  * - App's main administrative dashboard.
  * - Manage campus resources (create, edit, delete)
  * - View and manage user booking requests (pending, approved, rejected)
- * - Placeholder for future reports & analytics
+ * - reports & analytics tab
  *
- *.   Data flow:
- * - Resources are managed via ResourceContext and persisted in localStorage.
- * - Booking data is currently static (to be replaced with dynamic BookingContext later).
- *
- * - `showModal` and `editIndex` handle resource creation/editing workflows.
- * - Buttons and tables dynamically render based on current app state.
+ *   Data flow:
+ * - Resources are managed via ResourceContext and persisted via backend.
+ * - Bookings come from BookingContext, backed by /api/bookings.
  *
  */
 
@@ -24,9 +21,9 @@ import { useBookings } from '../context/useBookings';
 import type { Resource } from '../context/ResourceTypes';
 import StatsSection from '../components/Admin/StatsSection';
 import { useNavigate } from 'react-router-dom';
+import { api } from '../api';
 
 const AdminDash: React.FC = () => {
-
   // Set page title on component mount
   useEffect(() => {
     document.title = 'Admin Dashboard | CampusBook';
@@ -40,13 +37,10 @@ const AdminDash: React.FC = () => {
 
   // Modal controls for create/edit workflow
   const { resources, setResources } = useResources();
-  // - `resources`: current list of all resources
-  // - `setResources`: updates the list (adds, edits, deletes)
 
   // Modal control states
   const [showModal, setShowModal] = useState(false);
   const [editIndex, setEditIndex] = useState<number | undefined>(undefined);
-  // Stores which resource index is being edited (if any)
 
   // Filter bookings to get only pending requests
   const pendingRequests = bookings.filter((b) => b.status === 'pending');
@@ -54,13 +48,32 @@ const AdminDash: React.FC = () => {
   // All bookings (no filter)
   const allBookings = bookings;
 
-  // Approve a booking request by its ID
-  const handleApprove = (id: string) => {
-    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'approved' } : b)));
+  // Update: Approve a booking request by its ID (now persisted to backend)
+  const handleApprove = async (id: string) => {
+    try {
+      // Call backend: PATCH /api/bookings/:id/approve
+      await api.approveBooking(Number(id));
+
+      // On success, update local state to reflect approved status
+      setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'approved' } : b)));
+    } catch (err) {
+      console.error('[AdminDash] Failed to approve booking:', err);
+      alert('Failed to approve booking. Please try again.');
+    }
   };
 
-  const handleReject = (id: string) => {
-    setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'rejected' } : b)));
+  // Update: Reject a booking request by its ID (now persisted to backend)
+  const handleReject = async (id: string) => {
+    try {
+      // Call backend: PATCH /api/bookings/:id/reject
+      await api.rejectBooking(Number(id));
+
+      // On success, update local state to reflect rejected status
+      setBookings((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'rejected' } : b)));
+    } catch (err) {
+      console.error('[AdminDash] Failed to reject booking:', err);
+      alert('Failed to reject booking. Please try again.');
+    }
   };
 
   // Add or edit a resource depending on provided index
@@ -213,8 +226,8 @@ const AdminDash: React.FC = () => {
                                 b.status === 'approved'
                                   ? 'primary'
                                   : b.status === 'pending'
-                                    ? 'warning'
-                                    : 'danger'
+                                  ? 'warning'
+                                  : 'danger'
                               }
                               text={b.status === 'pending' ? 'dark' : 'white'}
                               className="text-capitalize"

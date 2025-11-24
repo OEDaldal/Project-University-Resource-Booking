@@ -1,122 +1,116 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import SettingsItem from '../components/Settings/SettingsItem';
-import { verifyCredentials } from '../utils/users';
 import { useNavigate } from 'react-router-dom';
-import { USERS_KEY, USERNAME_KEY } from '../context/storageKeys';
+import { api } from '../api'; // ✅ use backend instead of localStorage
 
 const UserSettings = () => {
-  // Set page title on component mount
+  // Set page title
   useEffect(() => {
     document.title = 'Settings | CampusBook';
   }, []);
 
   const navigate = useNavigate();
 
-  const originalUsername = localStorage.getItem(USERNAME_KEY) || '';
+  // ------------------ STATE ------------------
+  const [loading, setLoading] = useState(true);
+  const [initialUser, setInitialUser] = useState<any>(null);
 
-  // initialize state from storage inside lazy initializers so hooks run unconditionally
-  const [username, setUsername] = React.useState(() => {
-    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    const u = users.find((x: any) => x.username === originalUsername);
-    return u?.username ?? '';
-  });
-  const [email, setEmail] = React.useState(() => {
-    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    const u = users.find((x: any) => x.username === originalUsername);
-    return u?.email ?? '';
-  });
-  const [firstName, setFirstName] = React.useState(() => {
-    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    const u = users.find((x: any) => x.username === originalUsername);
-    return u?.firstName ?? '';
-  });
-  const [lastName, setLastName] = React.useState(() => {
-    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    const u = users.find((x: any) => x.username === originalUsername);
-    return u?.lastName ?? '';
-  });
+  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
 
-  const [password, setPassword] = React.useState('');
-  const [errorMessage, setErrorMessage] = React.useState('');
-  const [successMessage, setSuccessMessage] = React.useState('');
+  const [password, setPassword] = useState(''); // entered password for verification
+  const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
-  // find the current user object for read-only checks
-  const currentUser = React.useMemo(() => {
-    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    return users.find((x: any) => x.username === originalUsername) ?? null;
-  }, [originalUsername]);
+  // ------------------ LOAD USER FROM BACKEND ------------------
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const res = await api.getCurrentUser();
+        setInitialUser(res.user);
 
-  if (!currentUser) {
-    return <div>User not found</div>;
+        // Pre-fill form
+        setUsername(res.user.username || '');
+        setEmail(res.user.email || '');
+        setFirstName(res.user.firstName || '');
+        setLastName(res.user.lastName || '');
+      } catch (err: any) {
+        console.error('Failed to load user', err);
+        setErrorMessage('Could not load user profile.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, []);
+
+  // Wait for backend
+  if (loading) {
+    return <div className="text-center mt-5">Loading...</div>;
+  }
+  if (!initialUser) {
+    return <div className="text-center mt-5">User not found.</div>;
   }
 
+  // ------------------ FORM FIELDS ------------------
   const items = [
     { label: 'First name', value: firstName, key: 'firstName', setValue: setFirstName },
     { label: 'Last name', value: lastName, key: 'lastName', setValue: setLastName },
     { label: 'Username', value: username, key: 'username', setValue: setUsername },
-    { label: 'Email', value: email ?? '', key: 'email', setValue: setEmail },
+    { label: 'Email', value: email, key: 'email', setValue: setEmail },
   ];
 
+  // ------------------ HANDLE SAVE ------------------
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
     setSuccessMessage('');
 
-    // verify using the original username (user must supply current password)
-    const res = await verifyCredentials(originalUsername, password, currentUser.role || '');
-    const ok = typeof res === 'boolean' ? res : Boolean((res as any).ok);
-    if (!ok) {
-      setErrorMessage('Incorrect password');
+    // Require password verification
+    if (!password.trim()) {
+      setErrorMessage('Please enter your current password.');
       return;
     }
 
-    // validation
-    const newUsername = username.trim();
-    const newEmail = email?.trim() ?? '';
-    const newFirst = firstName?.trim() ?? '';
-    const newLast = lastName?.trim() ?? '';
-
-    if (!newUsername) {
-      setErrorMessage('Username cannot be empty');
-      return;
-    }
-    if (newEmail && !/\S+@\S+\.\S+/.test(newEmail)) {
-      setErrorMessage('Invalid email format');
-      return;
-    }
-
-    // load users and check for username collision
-    const users: any[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    const usernameTaken = users.some(
-      (u) =>
-        u.username.toLowerCase() === newUsername.toLowerCase() && u.username !== originalUsername
-    );
-    if (usernameTaken) {
-      setErrorMessage('Username already taken');
-      return;
-    }
-
-    // update the users array, preserve password unless you add change-password flow
-    const updatedUsers = users.map((u) => {
-      if (u.username === originalUsername) {
-        return {
-          ...u,
-          username: newUsername,
-          email: newEmail,
-          firstName: newFirst,
-          lastName: newLast,
-          password: u.password,
-          role: u.role,
-        };
+    try {
+      // ---------- 1. Verify password ----------
+      const verifyRes = await api.verifyPassword(password);
+      if (!verifyRes.ok) {
+        setErrorMessage('Incorrect password');
+        return;
       }
-      return u;
-    });
 
-    localStorage.setItem(USERS_KEY, JSON.stringify(updatedUsers));
-    localStorage.setItem(USERNAME_KEY, newUsername); // canonical current user key
+      // ---------- 2. Validate input ----------
+      const newUsername = username.trim();
+      const newEmail = email.trim();
 
-    setSuccessMessage('Changes saved successfully!');
+      if (!newUsername) {
+        setErrorMessage('Username cannot be empty.');
+        return;
+      }
+      if (newEmail && !/\S+@\S+\.\S+/.test(newEmail)) {
+        setErrorMessage('Invalid email format.');
+        return;
+      }
+
+      // ---------- 3. Send update to backend ----------
+      const updateRes = await api.updateCurrentUser({
+        username: newUsername,
+        email: newEmail,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+      });
+
+      setSuccessMessage('Changes saved successfully!');
+      setInitialUser(updateRes.user);
+    } catch (err: any) {
+      console.error('Failed to update profile', err);
+      setErrorMessage(err.message ?? 'Failed to update profile.');
+    }
   };
 
   return (
@@ -163,10 +157,10 @@ const UserSettings = () => {
                 />
               ))}
 
-              {/* Password */}
+              {/* Password (required for verification) */}
               <div className="mb-3">
                 <label htmlFor="password" className="form-label">
-                  Password
+                  Verify Password
                 </label>
                 <input
                   type="password"
@@ -174,25 +168,26 @@ const UserSettings = () => {
                   id="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter Your Password"
+                  placeholder="Enter your current password"
+                  required
                 />
               </div>
 
-              {/* Error message */}
+              {/* Error */}
               {errorMessage && (
                 <div className="alert alert-danger" role="alert">
                   {errorMessage}
                 </div>
               )}
 
-              {/* Success message */}
+              {/* Success */}
               {successMessage && (
                 <div className="alert alert-success" role="alert">
                   {successMessage}
                 </div>
               )}
 
-              {/* Save Changes */}
+              {/* Save */}
               <button type="submit" className="btn btn-primary w-100 py-2 mb-3">
                 Save Changes
               </button>

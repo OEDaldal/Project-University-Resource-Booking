@@ -1,103 +1,126 @@
-import React from 'react';
-import { Card, Row, Col } from 'react-bootstrap';
-import { useBookings } from '../../context/useBookings';
-import { useResources } from '../../context/useResources';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * StatsSection in Admin Dashboard
+ *
+ * UPDATE:
+ * component now calls the dedicated backend stats endpoints:
+ *     - `/api/stats/summary` for global counts
+ *     - `/api/stats/bookings-by-resource` for per-resource booking counts
+ *
+ */
+
+import React, { useEffect, useState } from 'react';
+import { Card, Row, Col, Spinner, Alert } from 'react-bootstrap';
+import { api } from '../../api';
+
+interface SummaryStats {
+  total_users: number;
+  total_resources: number;
+  total_bookings: number;
+  pending_bookings: number;
+  approved_bookings: number;
+  rejected_bookings: number;
+}
+
+interface ResourceStat {
+  resource_id: number;
+  resource_title: string;
+  booking_count: number;
+}
 
 const StatsSection: React.FC = () => {
-  const { bookings } = useBookings();
-  const { resources } = useResources();
+  const [summary, setSummary] = useState<SummaryStats | null>(null);
+  const [byResource, setByResource] = useState<ResourceStat[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Calculate booking statistics
-  const totalBookings = bookings.length;
-  const pendingBookings = bookings.filter((b) => b.status === 'pending').length;
-  const approvedBookings = bookings.filter((b) => b.status === 'approved').length;
-  const rejectedBookings = bookings.filter((b) => b.status === 'rejected').length;
+  useEffect(() => {
+    /**
+     * UPDATE:
+     *  This effect fetches stats from the backend using the shared `api` helper.
+     */
+    const fetchStats = async () => {
+      try {
+        setLoading(true);
+        setError(null);
 
-  // Calculate most booked resource
-  const bookingsByResource = resources.map((resource) => ({
-    name: resource.title,
-    bookings: bookings.filter((b) => b.resourceTitle === resource.title && b.status === 'approved')
-      .length,
-  }));
+        // GET /api/stats/summary and /api/stats/bookings-by-resource
+        const [summaryData, byResourceData] = await Promise.all([
+          api.getStatsSummary(),
+          api.getBookingsByResource(),
+        ]);
 
-  const mostBooked = bookingsByResource.reduce(
-    (prev, current) => (prev.bookings > current.bookings ? prev : current),
-    { name: 'None', bookings: 0 }
-  );
+        setSummary(summaryData);
+        setByResource(byResourceData.resources);
+      } catch (err: any) {
+        console.error('[StatsSection] Failed to fetch stats:', err);
+        setError(err.message ?? 'Failed to load statistics');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStats();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="p-3 text-center">
+        {/* UPDATE: show a simple loading state while stats are being fetched */}
+        <Spinner animation="border" size="sm" /> <span className="ms-2">Loading stats...</span>
+      </div>
+    );
+  }
+
+  if (error || !summary) {
+    return (
+      <Alert variant="danger" className="m-3">
+        {/* UPDATED: surface server or network errors to the admin */}
+        {error || 'Failed to load statistics'}
+      </Alert>
+    );
+  }
+
+  const mostBooked = byResource[0];
 
   return (
-    <div className="stats-container">
-      <Row className="g-4">
-        <Col md={3}>
+    <div className="mt-3">
+      <Row className="g-3">
+        <Col md={4}>
           <Card className="h-100 shadow-sm">
             <Card.Body>
-              <h6 className="text-muted">Total Resources</h6>
-              <h3>{resources.length}</h3>
+              <h6 className="text-muted">Total Users</h6>
+              <h3>{summary.total_users}</h3>
+              <p className="text-muted mb-0">
+                {summary.total_resources} resources • {summary.total_bookings} bookings
+              </p>
             </Card.Body>
           </Card>
         </Col>
 
-        <Col md={3}>
+        <Col md={4}>
           <Card className="h-100 shadow-sm">
             <Card.Body>
-              <h6 className="text-muted">Total Bookings</h6>
-              <h3>{totalBookings}</h3>
+              <h6 className="text-muted">Booking Status</h6>
+              <p className="mb-1">Pending: {summary.pending_bookings}</p>
+              <p className="mb-1 text-success">Approved: {summary.approved_bookings}</p>
+              <p className="mb-0 text-danger">Rejected: {summary.rejected_bookings}</p>
             </Card.Body>
           </Card>
         </Col>
 
-        <Col md={3}>
-          <Card className="h-100 shadow-sm">
-            <Card.Body>
-              <h6 className="text-muted">Pending Requests</h6>
-              <h3>{pendingBookings}</h3>
-            </Card.Body>
-          </Card>
-        </Col>
-
-        <Col md={3}>
-          <Card className="h-100 shadow-sm">
-            <Card.Body>
-              <h6 className="text-muted">Approved Bookings</h6>
-              <h3>{approvedBookings}</h3>
-            </Card.Body>
-          </Card>
-        </Col>
-
-        <Col md={6}>
-          <Card className="h-100 shadow-sm">
-            <Card.Body>
-              <h6 className="text-muted mb-3">Booking Status Distribution</h6>
-              <div className="progress" style={{ height: '25px' }}>
-                <div
-                  className="progress-bar bg-warning"
-                  style={{ width: `${(pendingBookings / totalBookings) * 100}%` }}
-                >
-                  Pending ({pendingBookings})
-                </div>
-                <div
-                  className="progress-bar bg-success"
-                  style={{ width: `${(approvedBookings / totalBookings) * 100}%` }}
-                >
-                  Approved ({approvedBookings})
-                </div>
-                <div
-                  className="progress-bar bg-danger"
-                  style={{ width: `${(rejectedBookings / totalBookings) * 100}%` }}
-                >
-                  Rejected ({rejectedBookings})
-                </div>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-
-        <Col md={6}>
+        <Col md={4}>
           <Card className="h-100 shadow-sm">
             <Card.Body>
               <h6 className="text-muted">Most Requested Resource</h6>
-              <h4>{mostBooked.name}</h4>
-              <p className="text-muted mb-0">{mostBooked.bookings} approved bookings</p>
+              {mostBooked ? (
+                <>
+                  <h4>{mostBooked.resource_title}</h4>
+                  <p className="text-muted mb-0">{mostBooked.booking_count} approved bookings</p>
+                </>
+              ) : (
+                <p className="text-muted mb-0">No bookings yet.</p>
+              )}
             </Card.Body>
           </Card>
         </Col>
