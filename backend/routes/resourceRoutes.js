@@ -33,12 +33,7 @@ router.get("/", (req, res) => {
       description: r.description,
       location: r.location,
       capacity: r.capacity,
-
-      // Finding the right server for images
-      imageUrl: r.image_url?.startsWith("http")
-      ? r.image_url
-      : `http://localhost:3000${r.image_url}`,
-
+      imageUrl: r.image_url,
       isAvailable: !!r.is_available,
       tags:
         typeof r.tags === "string"
@@ -65,7 +60,6 @@ router.post("/", requireAuth, requireAdmin, (req, res) => {
     description,
     isAvailable,
   } = req.body;
-
   const query = `
       INSERT INTO resources (title, category, tags, capacity, image_url, location, description, is_available)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -244,7 +238,7 @@ router.post("/:id/unavailability", requireAuth, requireAdmin, (req, res) => {
   );
 });
 
-// DELETE /api/resources/:id/unavailability/:unavailId to delete unavailability period
+// DELETE /api/resources/:id/unavailability/:Id to delete unavailability period
 router.delete(
   "/:id/unavailability/:unavailId",
   requireAuth,

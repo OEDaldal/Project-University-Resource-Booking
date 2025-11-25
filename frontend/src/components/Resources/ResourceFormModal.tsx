@@ -48,12 +48,12 @@ const emptyResource: Resource = {
 
 // Functional component definition
 const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
-  show,
-  onHide,
-  onSave,
-  editIndex,
-  initial,
-}) => {
+                                                               show,
+                                                               onHide,
+                                                               onSave,
+                                                               editIndex,
+                                                               initial,
+                                                             }) => {
   // Local state for form data (mirrors Resource structure)
   const [form, setForm] = useState<Resource>(emptyResource);
 
@@ -79,6 +79,12 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
       setTagsInput('');
     }
   }, [initial, show]);
+
+  const previewImageSrc = form.imageUrl.length > 0
+    ? form.imageUrl.startsWith('http') || form.imageUrl.startsWith('/resource-images/')
+      ? form.imageUrl
+      : `/resource-images/${form.imageUrl}`
+    : '';
 
   // Handles form submission (Add or Edit)
   const handleSubmit = async (e: React.FormEvent) => {
@@ -237,7 +243,7 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
             <div className="d-flex align-items-center gap-3">
               {form.imageUrl && (
                 <img
-                  src={form.imageUrl}
+                  src={previewImageSrc}
                   alt="Selected"
                   style={{
                     width: '80px',

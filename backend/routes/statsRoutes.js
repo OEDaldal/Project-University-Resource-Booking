@@ -7,16 +7,27 @@ const { requireAuth, requireAdmin } = require("../middleware/auth");
 router.get("/summary", requireAuth, requireAdmin, (req, res) => {
   console.log("[GET /api/stats/summary] Fetching summary stats");
 
-  // gets total counts for users, resources, and bookings by status
-  // returns a single row with all counts
+  // Gets total counts for users, resources, and bookings by status
+  // Returns a single row with all counts
   const query = `
     SELECT
-      (SELECT COUNT(*) FROM users) as total_users,
+      (SELECT COUNT(*) FROM users WHERE role IN ('student', 'faculty')) as total_users,
       (SELECT COUNT(*) FROM resources) as total_resources,
-      (SELECT COUNT(*) FROM bookings) as total_bookings,
-      (SELECT COUNT(*) FROM bookings WHERE status = 'pending') as pending_bookings,
-      (SELECT COUNT(*) FROM bookings WHERE status = 'approved') as approved_bookings,
-      (SELECT COUNT(*) FROM bookings WHERE status = 'rejected') as rejected_bookings
+      (SELECT COUNT(*) FROM bookings b 
+        WHERE EXISTS(SELECT 1 FROM resources r WHERE r.id = b.resource_id)
+        ) as total_bookings,
+      (SELECT COUNT(*) FROM bookings b 
+        WHERE status = 'pending'
+        AND EXISTS(SELECT 1 FROM resources r WHERE r.id = b.resource_id)
+        ) as pending_bookings,
+      (SELECT COUNT(*) FROM bookings b 
+        WHERE status = 'approved'
+        AND EXISTS(SELECT 1 FROM resources r WHERE r.id = b.resource_id)
+        ) as approved_bookings,
+      (SELECT COUNT(*) FROM bookings b
+        WHERE status = 'rejected'
+        AND EXISTS(SELECT 1 FROM resources r WHERE r.id = b.resource_id)
+        ) as rejected_bookings
   `;
 
   console.log("[SQL]", query);
@@ -29,8 +40,8 @@ router.get("/summary", requireAuth, requireAdmin, (req, res) => {
 
     console.log("[SUCCESS] Summary stats returned");
 
-    // return the counts as JSON
-    // to be interpreted by frontend dashboard
+    // Return the counts as JSON
+    // To be interpreted by frontend dashboard
     return res.json({
       total_users: row.total_users,
       total_resources: row.total_resources,
@@ -48,8 +59,8 @@ router.get("/bookings-by-resource", requireAuth, requireAdmin, (req, res) => {
     "[GET /api/stats/bookings-by-resource] Fetching bookings by resource"
   );
 
-  // gets count of bookings grouped by resource
-  // returns list of resources with their booking counts
+  // Gets count of bookings grouped by resource
+  // Returns list of resources with their booking counts
   const query = `
     SELECT
       r.id as resource_id,
@@ -73,8 +84,8 @@ router.get("/bookings-by-resource", requireAuth, requireAdmin, (req, res) => {
 
     console.log("[SUCCESS] Bookings by resource returned:", rows.length);
 
-    // return the list as JSON
-    // to be interpreted by frontend dashboard
+    // Return the list as JSON
+    // To be interpreted by frontend dashboard
     return res.json({ resources: rows });
   });
 });

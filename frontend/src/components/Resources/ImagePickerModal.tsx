@@ -47,7 +47,7 @@ function ImagePickerModal({ show, onHide, onSelect, images, initialSelectedId }:
                 onClick={() => setSelectedId(image.id)}
                 style={{ cursor: 'pointer' }}
               >
-                <Card.Img variant="top" src={image.src} alt={image.title} style={{ height: '120px', objectFit: 'cover'}} />
+                <Card.Img variant="top" src={`/resource-images/${image.src}`} alt={image.title} style={{ height: '120px', objectFit: 'cover'}} />
                 <Card.Body className="p-2 text-center">
                   <Card.Text className="small mb-0">{image.title}</Card.Text>
                 </Card.Body>

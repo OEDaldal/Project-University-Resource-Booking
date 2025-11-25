@@ -83,13 +83,19 @@ const StatsSection: React.FC = () => {
 
   const mostBooked = byResource[0];
 
+  const totalCount = summary.approved_bookings + summary.rejected_bookings + summary.pending_bookings;
+
+  const pendingPct = totalCount > 0 ? ((summary.pending_bookings / totalCount) * 100) : 0;
+  const approvedPct = totalCount > 0 ? ((summary.approved_bookings / totalCount) * 100) : 0;
+  //const rejectedPct = totalCount > 0 ? ((summary.rejected_bookings / totalCount) * 100) : 0;
+
   return (
     <div className="mt-3">
       <Row className="g-3">
         <Col md={4}>
           <Card className="h-100 shadow-sm">
             <Card.Body>
-              <h6 className="text-muted">Total Users</h6>
+              <h6 className="text-muted">Total Users (Student and Faculty)</h6>
               <h3>{summary.total_users}</h3>
               <p className="text-muted mb-0">
                 {summary.total_resources} resources • {summary.total_bookings} bookings
@@ -102,9 +108,32 @@ const StatsSection: React.FC = () => {
           <Card className="h-100 shadow-sm">
             <Card.Body>
               <h6 className="text-muted">Booking Status</h6>
-              <p className="mb-1">Pending: {summary.pending_bookings}</p>
-              <p className="mb-1 text-success">Approved: {summary.approved_bookings}</p>
-              <p className="mb-0 text-danger">Rejected: {summary.rejected_bookings}</p>
+              <Row className="align-items-center">
+                <Col xs={7}>
+                  <p className="mb-1">Pending: {summary.pending_bookings}</p>
+                  <p className="mb-1 text-success">Approved: {summary.approved_bookings}</p>
+                  <p className="mb-1 text-danger">Rejected: {summary.rejected_bookings}</p>
+                </Col>
+                <Col xs={5} className="text-center">
+                  {totalCount > 0 ? (
+                    <div>
+                      <div style={{
+                        width: '80px',
+                        height: '80px',
+                        borderRadius: '50%',
+                        margin: '0 auto',
+                        backgroundImage: `conic-gradient(#ffc107 0 ${pendingPct}%, #198754 ${pendingPct}% 
+                        ${pendingPct + approvedPct}%,
+                        #dc3545 ${pendingPct + approvedPct}% 100%)`,
+                      }}
+                      />
+                      <small className="text-muted d-block mt-2">Status share</small>
+                    </div>
+                  ) : (
+                    <small className="text-muted">No bookings yet</small>
+                  )}
+                </Col>
+              </Row>
             </Card.Body>
           </Card>
         </Col>
