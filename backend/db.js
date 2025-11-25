@@ -19,6 +19,14 @@ const db = new sqlite3.Database(dbPath, (err) => {
     console.error("Error opening database:", err.message);
   } else {
     console.log("Connected to SQLite database at:", dbPath);
+
+    db.run("PRAGMA foreign_keys = ON;", (pragmaErr) => {
+      if (pragmaErr) {
+        console.error("Error enabling foreign keys:", pragmaErr.message);
+      } else {
+        console.log("Foreign key support enabled.");
+      }
+    });
   }
 });
 
