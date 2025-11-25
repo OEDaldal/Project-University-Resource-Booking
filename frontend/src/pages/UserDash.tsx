@@ -16,6 +16,7 @@ import { useResources } from '../context/useResources.ts';
 import Header from '../components/Layout/Header.tsx';
 import { useBookings } from '../context/useBookings.ts';
 import BookingRequestModal from '../components/Resources/BookingRequestModal.tsx';
+import BookingStatus from '../components/Resources/BookingStatus.tsx';
 import { api } from '../api';
 
 export default function UserDash() {
@@ -29,7 +30,16 @@ export default function UserDash() {
   const { resources, setResources } = useResources();
   const { bookings, setBookings } = useBookings();
 
-  const myBookings = bookings.filter((b) => b.status === 'approved' || b.status === 'pending');
+  const myBookings = bookings.
+  filter((b) => b.status === 'approved' || b.status === 'pending' || b.status === 'rejected')
+    .slice()
+    .sort((a, b) => {
+      // Sort by date descending, then time descending
+      if (a.date !== b.date) {
+        return a.date.localeCompare(b.date);
+      }
+      return b.time.localeCompare(a.time);
+    });
 
   // modal/edit state
   const [showModal, setShowModal] = useState(false);
@@ -55,11 +65,11 @@ export default function UserDash() {
         prev.map((r) =>
           r.title === booking.resourceTitle
             ? {
-                ...r,
-                bookedSlots: (r.bookedSlots || []).filter(
-                  (s: any) => !(s.date === booking.date && s.time === booking.time)
-                ),
-              }
+              ...r,
+              bookedSlots: (r.bookedSlots || []).filter(
+                (s: any) => !(s.date === booking.date && s.time === booking.time)
+              ),
+            }
             : r
         )
       );
@@ -88,6 +98,22 @@ export default function UserDash() {
     setEditingBooking(null);
     setEditingResource(null);
   };
+
+  // Resolve booking location with fallbacks to display location info
+  function resolveBookingLocation(
+    booking: any,
+    resources: any[]
+  ): string {
+    if (booking.resourceLocation) return booking.resourceLocation;
+
+    const byId = resources.find((r) => r.id === booking.resourceId);
+    if (byId?.location) return byId.location;
+
+    const byTitle = resources.find((r) => r.title === booking.resourceTitle);
+    if (byTitle?.location) return byTitle.location;
+
+    return 'Location unavailable';
+  }
 
   return (
     <div>
@@ -124,9 +150,12 @@ export default function UserDash() {
                     className="list-group-item d-flex align-items-start justify-content-between"
                   >
                     <div>
-                      <strong>{b.resourceTitle}</strong> — {b.resourceLocation}
-                      <br />
-                      <small className="text-muted">Booked on: {b.bookedAt}</small>
+                      <strong>{b.resourceTitle}</strong> — {" "}
+                      <BookingStatus status={b.status} />
+                      <br/>
+                      <small className="text-muted">Date: {b.date} at {b.time}</small>
+                      <br/>
+                      <small className="text-muted">Location: {resolveBookingLocation(b, resources)}</small>
                     </div>
 
                     {/* action buttons aligned to the right inside the list item */}
