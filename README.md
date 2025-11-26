@@ -80,15 +80,3 @@ Open your browser and go to `http://localhost:5173`.
 | **Admin** | `admin` | `admin` |
 | **Student** | `student` | `password` |
 
-### Features to Test
-*   **Admin**: Login to `adminDash` to manage resources (add/edit/delete), view all bookings, and approve/reject requests.
-*   **Student**: Login to `userDashboard` to browse resources, view availability, and make bookings.
-*   **Guest**: Browse the landing page and sign up for a new account.
-
-## Troubleshooting
-
-*   **Images not loading?**
-    *   Ensure you are running the latest version of the code. Images are now embedded in the frontend build.
-*   **Database errors?**
-    *   If you encounter "Foreign Key" errors or login issues, try clearing your browser cookies/local storage and restarting the backend server.
-    *   Re-run `node seed_users.js` in the backend folder to reset user accounts.
