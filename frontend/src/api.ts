@@ -106,6 +106,9 @@ export const api = {
 
   getBookings: () => apiGet<{ bookings: any[] }>('/api/bookings'),
 
+  getResourceDetails: (id: number) =>
+    apiGet<{ resource: any; unavailability: any[] }>(`/api/resources/${id}`),
+
   getStatsSummary: () =>
     apiGet<{
       total_users: number;
