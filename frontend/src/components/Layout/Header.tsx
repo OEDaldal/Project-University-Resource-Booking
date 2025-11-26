@@ -35,17 +35,11 @@ export function Header() {
 
   // New function to handle logo click based on auth status
   const handleLogoClick = () => {
-    if (!isLoggedIn) {
-      navigate('/');
-    } else if (userType === 'admin') {
-      navigate('/adminDash');
-    } else {
-      navigate('/userDashboard');
-    }
+    navigate('/');
   };
 
   return (
-    <Navbar bg="light" expand="lg" className="shadow-sm fixed-top">
+    <Navbar bg="light" expand="lg" className="shadow-sm sticky-top">
       <Container fluid>
         {/* Logo with updated click handler */}
         <Navbar.Brand onClick={handleLogoClick} className="p-0" style={{ cursor: 'pointer' }}>

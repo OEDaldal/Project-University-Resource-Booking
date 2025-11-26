@@ -1,9 +1,10 @@
 /* === Theme Variables === */
 :root {
-  --bs-primary: #003366;
-  --bs-primary-dark: #002244;
-  --bs-secondary: #0e4a7e;
-  --bs-secondary-dark: #0c3e5c;
+  --bs-primary: #003366 !important;
+  --bs-primary-rgb: 0, 51, 102 !important;
+  --bs-primary-dark: #002244 !important;
+  --bs-secondary: #0e4a7e !important;
+  --bs-secondary-dark: #0c3e5c !important;
 }
 
 /* === Layout === */
@@ -25,37 +26,54 @@ button {
   border-radius: 6px;
   cursor: pointer;
 }
+
 button:active {
   transform: translateY(1px);
 }
 
 /* Primary and Outline button variants */
 .btn-primary {
-  background-color: var(--bs-secondary);
-  border-color: var(--bs-secondary);
+  background-color: var(--bs-primary) !important;
+  border-color: var(--bs-primary) !important;
 }
+
 .btn-primary:hover {
-  background-color: var(--bs-secondary-dark);
-  border-color: var(--bs-secondary-dark);
+  background-color: var(--bs-primary-dark) !important;
+  border-color: var(--bs-primary-dark) !important;
 }
+
 .btn-outline-primary {
   background-color: transparent;
-  color: var(--bs-secondary);
-  border: 1px solid var(--bs-secondary);
+  color: var(--bs-primary) !important;
+  border: 1px solid var(--bs-primary) !important;
 }
+
 .btn-outline-primary:hover {
-  background-color: var(--bs-secondary);
-  color: #fff;
-  border-color: var(--bs-secondary);
+  background-color: var(--bs-primary) !important;
+  color: #fff !important;
+  border-color: var(--bs-primary) !important;
 }
+
 .btn-primary:active,
 
 /* === Cards & Links === */
 .card {
   border: none;
 }
+
 a {
-  color: #0066cc;
+  color: var(--bs-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--bs-primary-dark);
+  text-decoration: underline;
+}
+
+/* Force text-primary to match */
+.text-primary {
+  color: var(--bs-primary) !important;
 }
 
 /* === Form Validation Styles === */
@@ -63,6 +81,7 @@ a {
   border-color: #198754 !important;
   box-shadow: 0 0 0 0.15rem rgba(25, 135, 84, 0.15);
 }
+
 .is-invalid {
   border-color: #dc3545 !important;
   box-shadow: 0 0 0 0.15rem rgba(220, 53, 69, 0.15);
@@ -78,6 +97,7 @@ a {
   overflow: hidden;
   width: fit-content;
 }
+
 .pill-option {
   flex: 1;
   position: relative;
@@ -93,9 +113,11 @@ a {
   cursor: pointer;
   transition: color 0.2s ease;
 }
+
 .pill-option:hover {
   color: #212529;
 }
+
 .pill-option.active {
   color: #000;
   font-weight: 600;

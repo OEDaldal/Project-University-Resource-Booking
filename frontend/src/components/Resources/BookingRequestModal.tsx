@@ -26,6 +26,7 @@ interface BookingRequestModalProps {
   show: boolean; // Whether the modal is visible
   onHide: () => void; // Function to close the modal
   resource: {
+    id: number;
     title: string;
     location: string;
     capacity: number;
@@ -53,6 +54,7 @@ function BookingRequestModal({
 
   // Purpose of the booking
   const [purpose, setPurpose] = useState('');
+  const [unavailablePeriods, setUnavailablePeriods] = useState<any[]>([]);
 
   const timeSlots = [
     '08:00 - 09:30',
@@ -75,6 +77,26 @@ function BookingRequestModal({
   const isSlotUnavailable = (slot: string) => {
     if (!selectedDate) return false;
     const dateStr = selectedDate.toISOString().split('T')[0];
+
+    // Check backend unavailability
+    const isBlocked = unavailablePeriods.some((p) => {
+      if (p.date !== dateStr) return false;
+      // If no start/end time, the whole day is blocked
+      if (!p.start_time && !p.end_time) return true;
+
+      // Check for overlap
+      // slot format: "HH:MM - HH:MM"
+      const [slotStart, slotEnd] = slot.split(' - ');
+      const pStart = p.start_time || '00:00';
+      const pEnd = p.end_time || '23:59';
+
+      // Simple string comparison works for 24h format "HH:MM"
+      // Overlap condition: (StartA < EndB) and (EndA > StartB)
+      return slotStart < pEnd && slotEnd > pStart;
+    });
+
+    if (isBlocked) return true;
+
     return bookings.some(
       (b) =>
         b.resourceTitle === resource.title &&
@@ -89,6 +111,13 @@ function BookingRequestModal({
 
   useEffect(() => {
     if (show) {
+      // Fetch unavailability for this resource
+      if (resource.id) {
+        api.getResourceDetails(resource.id).then((data) => {
+          setUnavailablePeriods(data.unavailability || []);
+        }).catch(err => console.error("Failed to fetch unavailability", err));
+      }
+
       // If editing, prefill form
       if (initialBooking) {
         setSelectedDate(new Date(initialBooking.date + 'T00:00:00'));
@@ -100,7 +129,7 @@ function BookingRequestModal({
         setPurpose('');
       }
     }
-  }, [show, initialBooking]);
+  }, [show, initialBooking, resource.id]);
 
   // UPDATED: async so we can call the backend before updating local state
   const handleSubmit = async () => {
@@ -229,16 +258,16 @@ function BookingRequestModal({
           prev.map((r) =>
             r.title === resource.title
               ? {
-                  ...r,
-                  bookedSlots: [
-                    ...(r.bookedSlots || []),
-                    {
-                      date: newBooking.date,
-                      time: newBooking.time,
-                      status: newBooking.status,
-                    },
-                  ],
-                }
+                ...r,
+                bookedSlots: [
+                  ...(r.bookedSlots || []),
+                  {
+                    date: newBooking.date,
+                    time: newBooking.time,
+                    status: newBooking.status,
+                  },
+                ],
+              }
               : r
           )
         );
@@ -302,8 +331,8 @@ function BookingRequestModal({
                 isSlotUnavailable(slot)
                   ? 'secondary'
                   : selectedSlot === slot
-                  ? 'primary'
-                  : 'outline-primary'
+                    ? 'primary'
+                    : 'outline-primary'
               }
               disabled={isSlotUnavailable(slot)}
             >
