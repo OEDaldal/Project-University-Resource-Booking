@@ -54,7 +54,7 @@ npm start
 ```
 *The server should start on `http://localhost:3000`. This will automatically create the `campusbook.db` file and necessary tables.*
 
-### 2. Seed the Database (Optional)
+### 2. Seed the Database ! Important
 **After starting the backend server at least once**, you can populate it with default users. 
 Open a new terminal in the `backend` directory and run:
 ```bash
