@@ -5,7 +5,8 @@
 
 const express = require("express");
 const router = express.Router();
-const { db } = require("./db"); // SQLite DB connection
+const { db } = require("../db"); // SQLite DB connection
+const { requireAuth, requireAdmin } = require("../middleware/auth");
 
 // GET /api/resources to fetch all resources
 router.get("/", (req, res) => {
@@ -25,7 +26,7 @@ router.get("/", (req, res) => {
 
     console.log("[SUCCESS] Resources returned: ", rows.length);
 
-    const normalized = rows.map(r => ({
+    const normalized = rows.map((r) => ({
       id: r.id,
       title: r.title,
       category: r.category,
@@ -34,19 +35,20 @@ router.get("/", (req, res) => {
       capacity: r.capacity,
       imageUrl: r.image_url,
       isAvailable: !!r.is_available,
-      tags: typeof r.tags === "string"
-        ? JSON.parse(r.tags.replace(/\\"/g, '"'))
-        : Array.isArray(r.tags)
+      tags:
+        typeof r.tags === "string"
+          ? JSON.parse(r.tags.replace(/\\"/g, '"'))
+          : Array.isArray(r.tags)
           ? r.tags
-          : []
+          : [],
     }));
 
-    return res.json({resources: normalized});
+    return res.json({ resources: normalized });
   });
 });
 
 // POST /api/resources to add a new resource
-router.post("/", (req, res) => {
+router.post("/", requireAuth, requireAdmin, (req, res) => {
   console.log("[POST /api/resources] Create resource");
   const {
     title,
@@ -56,9 +58,8 @@ router.post("/", (req, res) => {
     imageUrl,
     location,
     description,
-    isAvailable
+    isAvailable,
   } = req.body;
-
   const query = `
       INSERT INTO resources (title, category, tags, capacity, image_url, location, description, is_available)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -74,10 +75,10 @@ router.post("/", (req, res) => {
     imageUrl,
     location,
     description,
-    isAvailable ? 1 : 0
+    isAvailable ? 1 : 0,
   ];
 
-  db.run(query, params, function(err) {
+  db.run(query, params, function (err) {
     if (err) {
       console.error("DB error (create resource):", err);
       return res.status(500).json({ error: "Failed to create resource" });
@@ -86,7 +87,7 @@ router.post("/", (req, res) => {
     console.log("[SUCCESS] Resource created with ID:", this.lastID);
     return res.status(201).json({
       id: this.lastID,
-      message: "Resource created successfully"
+      message: "Resource created successfully",
     });
   });
 });
@@ -119,19 +120,21 @@ router.get("/:id", (req, res) => {
     db.all(unavailQuery, [resourceId], (err2, unavailability) => {
       if (err2) {
         console.error("DB error (fetch unavailability):", err2);
-        return res.status(500).json({ error: "Failed to fetch resource unavailability" });
+        return res
+          .status(500)
+          .json({ error: "Failed to fetch resource unavailability" });
       }
       console.log("[SUCCESS] Resource returned:", resource);
       return res.json({
         resource,
-        unavailability
+        unavailability,
       });
     });
   });
 });
 
 // PUT /api/resources/:id to update a specific resource by ID
-router.put("/:id", (req, res) => {
+router.put("/:id", requireAuth, requireAdmin, (req, res) => {
   console.log("[PUT /api/resources/:id] Update resource by ID");
 
   const resourceId = req.params.id;
@@ -144,7 +147,7 @@ router.put("/:id", (req, res) => {
     imageUrl,
     location,
     description,
-    isAvailable
+    isAvailable,
   } = req.body;
 
   const query = `
@@ -165,10 +168,10 @@ router.put("/:id", (req, res) => {
     location,
     description,
     isAvailable ? 1 : 0,
-    resourceId
+    resourceId,
   ];
 
-  db.run(query, params, function(err) {
+  db.run(query, params, function (err) {
     if (err) {
       console.error("DB error (update resource):", err);
       return res.status(500).json({ error: "Failed to update resource" });
@@ -180,7 +183,7 @@ router.put("/:id", (req, res) => {
 });
 
 // DELETE /api/resources/:id to delete a specific resource by ID
-router.delete("/:id", (req, res) => {
+router.delete("/:id", requireAuth, requireAdmin, (req, res) => {
   console.log("[DELETE /api/resources/:id] Delete resource by ID");
 
   const resourceId = req.params.id;
@@ -189,7 +192,7 @@ router.delete("/:id", (req, res) => {
 
   console.log("[SQL]", query);
 
-  db.run(query, [resourceId], function(err) {
+  db.run(query, [resourceId], function (err) {
     if (err) {
       console.error("DB error (delete resource):", err);
       return res.status(500).json({ error: "Failed to delete resource" });
@@ -201,8 +204,10 @@ router.delete("/:id", (req, res) => {
 });
 
 // POST /api/resources/:id/unavailability to add unavailability periods
-router.post("/:id/unavailability", (req, res) => {
-  console.log("[POST /api/resources/:id/unavailability] Add unavailability period");
+router.post("/:id/unavailability", requireAuth, requireAdmin, (req, res) => {
+  console.log(
+    "[POST /api/resources/:id/unavailability] Add unavailability period"
+  );
 
   const resourceId = req.params.id;
   const { date, start_time, end_time, reason } = req.body;
@@ -217,7 +222,7 @@ router.post("/:id/unavailability", (req, res) => {
   db.run(
     query,
     [resourceId, date, start_time || null, end_time || null, reason || ""],
-    function(err) {
+    function (err) {
       if (err) {
         console.error("DB error (add unavailability):", err);
         return res.status(500).json({ error: "Failed to add unavailability" });
@@ -227,30 +232,42 @@ router.post("/:id/unavailability", (req, res) => {
 
       return res.status(201).json({
         message: "Unavailability added",
-        id: this.lastID
+        id: this.lastID,
       });
     }
   );
 });
 
-// DELETE /api/resources/:id/unavailability/:unavailId to delete unavailability period
-router.delete("/:id/unavailability/:unavailId", (req, res) => {
-  console.log("[DELETE /api/resources/:id/unavailability/:unavailId] Delete unavailability period");
+// DELETE /api/resources/:id/unavailability/:Id to delete unavailability period
+router.delete(
+  "/:id/unavailability/:unavailId",
+  requireAuth,
+  requireAdmin,
+  (req, res) => {
+    console.log(
+      "[DELETE /api/resources/:id/unavailability/:unavailId] Delete unavailability period"
+    );
 
-  const unavailId = req.params.unavailId;
-  const query = `DELETE FROM unavailability WHERE id = ?`;
+    const unavailId = req.params.unavailId;
+    const query = `DELETE FROM unavailability WHERE id = ?`;
 
-  console.log("[SQL]", query);
+    console.log("[SQL]", query);
 
-  db.run(query, [unavailId], function(err) {
-    if (err) {
-      console.error("DB error (delete unavailability):", err);
-      return res.status(500).json({ error: "Failed to delete unavailability" });
-    }
+    db.run(query, [unavailId], function (err) {
+      if (err) {
+        console.error("DB error (delete unavailability):", err);
+        return res
+          .status(500)
+          .json({ error: "Failed to delete unavailability" });
+      }
 
-    console.log("[SUCCESS] Unavailability deleted with ID:", unavailId);
-    return res.json({ message: "Unavailability removed", removed: this.changes });
-  });
-});
+      console.log("[SUCCESS] Unavailability deleted with ID:", unavailId);
+      return res.json({
+        message: "Unavailability removed",
+        removed: this.changes,
+      });
+    });
+  }
+);
 
 module.exports = router;

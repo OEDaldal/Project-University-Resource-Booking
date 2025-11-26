@@ -1,21 +1,28 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * - Provides global access to all resource data via React Context.
- * - Manages state for adding, editing, and deleting resources
- * - Persists resource data in localStorage to maintain state across browser sessions.
- * - Reads from localStorage on initial render and writes back whenever resources change.
- * - Uses ResourceContext to share `resources` and `setResources` throughout the app.
+ * ResourceProvider
+    UpdateL
+ * - Uses centralized API helper api.getResources()
+ * - Returns Normalized backend response fields 
+ * - Ensures Resource objects match the frontend Resource type exactly.
+ *
  */
 
 import React, { useState, useEffect } from 'react';
 import { ResourceContext } from './ResourceContext';
 import type { Resource } from './ResourceTypes';
+import { api } from '../api';
 
-// Define the provider component that wraps the app and provides shared resource data
 export const ResourceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Start with an empty array
   const [resources, setResources] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  /**
+   * UPDATE:
+   *  This now uses `api.getResources()` instead of raw fetch().
+   *  Centralizes cookie handling + error normalization.
+   */
 
   useEffect(() => {
     const fetchResources = async () => {
@@ -23,27 +30,28 @@ export const ResourceProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setError(null);
 
       try {
-        const response = await fetch("/api/resources", { credentials: "include"});
+        // Fetch normalized backend data
+        const data = await api.getResources();
 
-        if (!response.ok) {
-          throw new Error(`Error fetching resources: ${response.statusText}`);
-        }
+        const mapped: Resource[] = data.resources.map((r: any) => ({
+          ...r,
+          bookedSlots: r.bookedSlots ?? [],
+          unavailableDates: r.unavailableDates ?? [],
+        }));
 
-        const data = await response.json();
-
-        setResources(data.resources || []);
+        setResources(mapped);
       } catch (err: any) {
-        console.error("Error fetching resources:", err);
-        setError(err.message ?? "Failed to load resources");
+        console.error('Error fetching resources:', err);
+        setError(err.message ?? 'Failed to load resources');
         setResources([]);
       } finally {
         setLoading(false);
       }
     };
+
     fetchResources();
   }, []);
 
-  // Provide the resources array and setter to all child components
   return (
     <ResourceContext.Provider value={{ resources, setResources, loading, error }}>
       {children}

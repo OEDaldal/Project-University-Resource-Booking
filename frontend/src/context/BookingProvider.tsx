@@ -1,37 +1,54 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * Context provider for managing all booking-related data.
- * - Maintains a global list of bookings.
- * - Persists data to localStorage (using a centralized storage key).
- * - Provides `bookings` and `setBookings` via React Context to any component that needs them.
- * - Provider wrapped around the app in `main.tsx`:
- *   <BookingProvider>
- *     <App />
- *   </BookingProvider>
+ * BookingProvider
+ *
+ * UPDATE:
+ * - Bookings are now fetched from the backend `/api/bookings` endpoint using `api.getBookings()`.
+ *   - For normal users: returns only their bookings.
+ *   - For admins: returns all bookings with extra user info.
  */
 
 import React, { useEffect, useState } from 'react';
 import { BookingContext } from './BookingContext';
 import type { Booking } from './BookingTypes';
-import { BOOKINGS_KEY } from './storageKeys';
+import { api } from '../api';
 
 export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // State: list of all bookings (persisted in localStorage)
   const [bookings, setBookings] = useState<Booking[]>([]);
 
-  // Load saved bookings from localStorage on first render
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(BOOKINGS_KEY);
-      if (saved) setBookings(JSON.parse(saved));
-    } catch (err) {
-      console.warn(`[BookingProvider] Failed to load bookings from localStorage:`, err);
-    }
-  }, []);
+    /**
+     * UPDATE:
+     *  This effect now calls `api.getBookings()` which hits `/api/bookings` on the backend.
+     *  The request includes cookies via the helper in `api.ts`, so the backend can identify the user.
+     */
+    const fetchBookings = async () => {
+      try {
+        const data = await api.getBookings(); // GET /api/bookings
 
-  // Persist updated bookings to localStorage whenever they change
-  useEffect(() => {
-    localStorage.setItem(BOOKINGS_KEY, JSON.stringify(bookings));
-  }, [bookings]);
+        // UPDATE:
+        //  Normalize backend booking rows into the front-end Booking type.
+        //  Admin sees extra fields like username; normal users just get their bookings.
+        const mapped: Booking[] = data.bookings.map((b: any) => ({
+          id: String(b.id),
+          username: b.username || '', // present for admin responses
+          resourceTitle: b.resource_title,
+          resourceLocation: '', // not returned from this endpoint; can be enriched if needed
+          date: b.date,
+          time: b.time,
+          purpose: b.purpose || '',
+          status: b.status,
+          bookedAt: b.created_at,
+        }));
+
+        setBookings(mapped);
+      } catch (err) {
+        console.error('[BookingProvider] Failed to fetch bookings:', err);
+      }
+    };
+
+    fetchBookings();
+  }, []);
 
   return (
     <BookingContext.Provider value={{ bookings, setBookings }}>{children}</BookingContext.Provider>

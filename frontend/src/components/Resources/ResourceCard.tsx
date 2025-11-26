@@ -40,7 +40,7 @@ function ResourceCard({
       {/* ---------- IMAGE SECTION ---------- */}
       <div className="position-relative">
         <img
-          src={resource.imageUrl}
+          src={`/resource-images/${resource.imageUrl}`}
           alt={resource.title}
           className="img-fluid rounded-top"
           style={{ objectFit: 'cover', height: '180px', width: '100%' }}

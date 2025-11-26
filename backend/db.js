@@ -19,6 +19,14 @@ const db = new sqlite3.Database(dbPath, (err) => {
     console.error("Error opening database:", err.message);
   } else {
     console.log("Connected to SQLite database at:", dbPath);
+
+    db.run("PRAGMA foreign_keys = ON;", (pragmaErr) => {
+      if (pragmaErr) {
+        console.error("Error enabling foreign keys:", pragmaErr.message);
+      } else {
+        console.log("Foreign key support enabled.");
+      }
+    });
   }
 });
 
@@ -33,7 +41,7 @@ function initializeDatabase() {
         first_name TEXT NOT NULL,
         last_name TEXT NOT NULL,
         role TEXT NOT NULL CHECK(role IN ('student', 'faculty', 'admin')),
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        created_at DATETIME DEFAULT (datetime('now', 'localtime'))
       )
     `);
 
@@ -48,7 +56,7 @@ function initializeDatabase() {
         location TEXT NOT NULL,
         is_available INTEGER DEFAULT 1,
         description TEXT,
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        created_at DATETIME DEFAULT (datetime('now', 'localtime'))
       )
     `);
 
@@ -61,7 +69,7 @@ function initializeDatabase() {
         time TEXT NOT NULL,
         purpose TEXT,
         status TEXT NOT NULL CHECK(status IN ('pending', 'approved', 'rejected')) DEFAULT 'pending',
-        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        created_at DATETIME DEFAULT (datetime('now', 'localtime')),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
         FOREIGN KEY (resource_id) REFERENCES resources(id) ON DELETE CASCADE
       )

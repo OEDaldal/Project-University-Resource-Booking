@@ -1,7 +1,17 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * - Provides a form inside a Bootstrap modal to create or edit a resource.
  * - Handles both "Add New Resource" and "Edit Resource" modes dynamically
  *   based on the presence of `editIndex` and `initial` props.
+ *
+ * UPDATED:
+ * - Persists resources via backend:
+ *   • Create resource -> POST /api/resources
+ *   • Edit resource   -> PUT  /api/resources/:id
+ * - Also persists unavailability:
+ *   • For existing resources: handled live in UnavailabilityModal via API.
+ *   • For newly created resources: after create, we POST all entries in
+ *     `form.unavailableDates` using /api/resources/:id/unavailability.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -10,18 +20,20 @@ import type { Resource } from '../../context/ResourceTypes';
 import ImagePickerModal from './ImagePickerModal.tsx';
 import { imageCatalog } from './ImageCatalog.ts';
 import UnavailabilityModal from './UnavailabilityModal.tsx';
+import { api } from '../../api'; // backend API helper
 
 // Defines the props this modal expects from its parent (AdminDash)
 interface ResourceFormModalProps {
   show: boolean; // Controls if modal is visible
   onHide: () => void; // Called when modal is closed
-  onSave: (resource: Resource, index?: number) => void; // Called on form submit
+  onSave: (resource: Resource, index?: number) => void; // Called after successful save
   editIndex?: number; // editing an existing resource if defined
   initial?: Resource | null; // Optional initial data for edit mode
 }
 
 // Default empty resource (used for creating new resources)
 const emptyResource: Resource = {
+  id: 0, // placeholder; real ID assigned by backend on create
   title: '',
   category: '',
   tags: [],
@@ -60,7 +72,7 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
     if (initial) {
       // Editing mode — load existing resource data
       setForm(initial);
-      setTagsInput(initial.tags.join(', ')); // Convert array , comma-separated string
+      setTagsInput(initial.tags.join(', ')); // Convert array -> comma-separated string
     } else {
       // Adding mode — start with empty fields
       setForm(emptyResource);
@@ -68,8 +80,14 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
     }
   }, [initial, show]);
 
+  const previewImageSrc = form.imageUrl.length > 0
+    ? form.imageUrl.startsWith('http') || form.imageUrl.startsWith('/resource-images/')
+      ? form.imageUrl
+      : `/resource-images/${form.imageUrl}`
+    : '';
+
   // Handles form submission (Add or Edit)
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault(); // Prevent default form refresh behavior
 
     // Parse the tags string into an array of clean tag strings
@@ -78,18 +96,80 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
       .map((t) => t.trim())
       .filter((t): t is string => t.length > 0);
 
-    // Construct the final Resource object to save
-    const payload: Resource = {
-      ...form,
-      tags: parsedTags, // Replace string with parsed array
-      capacity: Number(form.capacity) || 1, // Ensure capacity is a valid number
+    // Payload shape expected by backend /api/resources routes
+    const backendPayload = {
+      title: form.title,
+      category: form.category,
+      tags: parsedTags,
+      capacity: Number(form.capacity) || 1,
+      imageUrl: form.imageUrl,
+      location: form.location,
+      description: form.description,
+      isAvailable: form.isAvailable,
     };
 
-    // Send data back to parent via onSave()
-    onSave(payload, editIndex);
+    try {
+      if (typeof editIndex === 'number' && initial) {
+        // ---------- EDIT EXISTING RESOURCE ----------
+        // Backend: PUT /api/resources/:id
+        await api.updateResource(initial.id, backendPayload);
 
-    // Close modal after saving
-    onHide();
+        // Construct updated Resource object for frontend context
+        const updatedResource: Resource = {
+          ...initial,
+          ...backendPayload,
+          tags: parsedTags,
+          capacity: backendPayload.capacity,
+          // keep existing bookedSlots + updated unavailableDates from form
+          bookedSlots: form.bookedSlots,
+          unavailableDates: form.unavailableDates,
+        };
+
+        // Send data back to parent via onSave()
+        onSave(updatedResource, editIndex);
+      } else {
+        // ---------- CREATE NEW RESOURCE ----------
+        // Backend: POST /api/resources
+        const res = await api.createResource(backendPayload);
+
+        // Construct new Resource object with ID from backend
+        const newResource: Resource = {
+          id: res.id,
+          ...backendPayload,
+          tags: parsedTags,
+          bookedSlots: [],
+          unavailableDates: form.unavailableDates || [],
+        };
+
+        // Persist any unavailability entries for this new resource
+        if (form.unavailableDates && form.unavailableDates.length > 0) {
+          for (const entry of form.unavailableDates) {
+            try {
+              await api.addResourceUnavailability(res.id, {
+                date: entry.date,
+                startTime: entry.startTime,
+                endTime: entry.endTime,
+                reason: entry.reason,
+              });
+            } catch (err) {
+              console.error(
+                '[ResourceFormModal] Failed to save unavailability for new resource:',
+                err
+              );
+            }
+          }
+        }
+
+        // Send data back to parent via onSave()
+        onSave(newResource);
+      }
+
+      // Close modal after saving
+      onHide();
+    } catch (err) {
+      console.error('[ResourceFormModal] Failed to save resource via API:', err);
+      alert('Failed to save resource. Please try again.');
+    }
   };
 
   return (
@@ -157,13 +237,13 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
             />
           </Form.Group>
 
-          {/* Image URL input */}
+          {/* Image URL / Picker */}
           <Form.Group className="mb-3">
             <Form.Label>Image</Form.Label>
             <div className="d-flex align-items-center gap-3">
               {form.imageUrl && (
                 <img
-                  src={form.imageUrl}
+                  src={previewImageSrc}
                   alt="Selected"
                   style={{
                     width: '80px',
@@ -210,6 +290,8 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
             show={showUnavailabilityModal}
             onHide={() => setShowUnavailabilityModal(false)}
             existingDates={form.unavailableDates || []}
+            // Pass resourceId only for existing resources; new ones get persisted after create
+            resourceId={initial?.id ?? null}
             onSave={(newEntry) => {
               setForm((prev) => ({
                 ...prev,
@@ -225,7 +307,6 @@ const ResourceFormModal: React.FC<ResourceFormModalProps> = ({
               }));
             }}
           />
-
         </Modal.Body>
 
         {/* ---------- MODAL FOOTER ---------- */}
